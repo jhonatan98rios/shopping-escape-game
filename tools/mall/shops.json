@@ -1,0 +1,21 @@
+{
+ "marcas": {
+  "mercado": ["MERCADINHO SOL", "d9a441", "3a2412"], "farmacia": ["FARMA VIDA", "2f8f5b", "f5f2e6"], "eletronicos": ["VOLTZ", "1d2b4a", "7fd0ff"],
+  "livraria": ["Página 9", "5a3a28", "f2dcb8"], "calcados": ["PASSO CERTO", "a8552a", "fff0dc"], "moveis": ["NINHO casa", "6d7b5c", "f4efdf"],
+  "cafe": ["Grão Café", "3d2619", "e9c48c"], "roupas": ["TRAMA", "f1e9df", "2a2a30"], "roupas2": ["Vértice", "20202a", "e7d9c4"],
+  "perfumaria": ["AURA", "c98bb8", "3a1a34"], "infantil": ["CIRANDA", "e88fa2", "fff6e6"], "relojoaria": ["Tic & Tac", "1f3a34", "d8b45a"],
+  "games": ["PIXEL ARCADE", "2a1656", "59e0d8"], "celulares": ["SINAL", "0f6d74", "eafcff"], "brinquedos": ["PIPOCA TOYS", "e0582e", "ffe9a8"],
+  "esportes": ["ARENA", "1c4f8f", "ffffff"], "musica": ["VINIL", "17171c", "e04a5e"], "burger": ["BRASA BURGER", "9c2222", "ffd98a"],
+  "pizza": ["Forno 27", "2f5a34", "f8ead0"], "sushi": ["KAITO", "14161c", "e9573f"], "doces": ["Doce Lar", "f0b8c4", "7a2f45"],
+  "cinema": ["CINE AURORA", "5c1426", "f3cf6a"], "otica": ["FOCO", "dfe6ea", "21465c"], "joias": ["Lumina", "2b2140", "e6cf96"],
+  "pet": ["FOCINHO", "8fb544", "24340f"], "viagens": ["ROTA SUL", "1f86a8", "fff3cf"], "banco": ["BANCO PRISMA", "e6b422", "20242c"], "papelaria": ["RABISCO", "f3d24a", "35308a"]
+ },
+ "andares": {
+  "1": {"nome": "Serviços e casa", "abertas": {"2": "mercado", "3": "farmacia", "6": "eletronicos", "10": "livraria", "14": "calcados", "15": "moveis", "17": "cafe", "21": "brinquedos"}},
+  "2": {"nome": "Moda", "abertas": {"1": "roupas", "4": "roupas2", "5": "calcados", "8": "perfumaria", "11": "infantil", "13": "moveis", "20": "relojoaria", "23": "cafe"}},
+  "3": {"nome": "Lazer", "abertas": {"3": "games", "4": "celulares", "7": "livraria", "9": "brinquedos", "12": "esportes", "16": "musica", "18": "doces", "22": "otica"}},
+  "4": {"nome": "Praça de alimentação", "abertas": {"2": "burger", "5": "pizza", "6": "cafe", "10": "sushi", "13": "games", "19": "doces", "22": "papelaria"}}
+ },
+ "tipos": {"mercado": "mercado", "farmacia": "farmacia", "eletronicos": "eletronicos", "livraria": "livraria", "calcados": "calcados", "moveis": "moveis", "cafe": "comida", "roupas": "roupas", "roupas2": "roupas",
+  "perfumaria": "farmacia", "infantil": "roupas", "relojoaria": "eletronicos", "games": "arcade", "celulares": "eletronicos", "brinquedos": "brinquedos", "esportes": "calcados", "musica": "livraria", "burger": "comida", "pizza": "comida", "sushi": "comida", "doces": "comida", "otica": "eletronicos", "papelaria": "livraria"}
+}

@@ -1,0 +1,61 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import type { Engine, Hud } from './engine';
+import type { MallState } from './types';
+import { loadQuality, saveQuality, type Quality } from './quality';
+
+const LEVELS: [Quality, string][] = [['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']];
+const STATES: [MallState, string][] = [['surto', 'Surto'], ['antes', 'Antes do surto']];
+const CONTROLS: [string, string][] = [['W A S D', 'andar'], ['Shift', 'correr'], ['C', 'agachar'], ['F', 'isqueiro'], ['E', 'interagir'], ['Esc', 'pausar']];
+
+export default function Game() {
+  const canvas = useRef<HTMLCanvasElement>(null), engine = useRef<Engine | null>(null);
+  const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('alto'), [state, setState] = useState<MallState>('surto');
+  const [error, setError] = useState<string | null>(null), [hud, setHud] = useState<Hud>({ prompt: null, area: null, stats: null });
+
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      const st: MallState = new URLSearchParams(location.search).get('mapa') === 'antes' ? 'antes' : 'surto';
+      setState(st);
+      const [{ World }, { Engine }] = await Promise.all([import('./world'), import('./engine')]);
+      const world = await World.load('/map', st, (f) => !dead && setProgress(f));
+      if (dead) return;
+      const q = loadQuality(); setQuality(q);
+      const e = new Engine(canvas.current!, world, setHud, (p) => { setPlaying(p); if (p) setStarted(true); }, q);
+      engine.current = e;
+      if (process.env.NODE_ENV !== 'production' || location.search.includes('debug')) (window as unknown as { mall: Engine }).mall = e;
+      e.start(); setReady(true);
+    })().catch((e) => { console.error(e); if (!dead) setError(String(e?.message ?? e)); });
+    return () => { dead = true; engine.current?.dispose(); engine.current = null; };
+  }, []);
+
+  return (
+    <main>
+      <canvas ref={canvas} />
+      <div className="vignette" />
+      <div className="grain" />
+      {playing && <div className="dot" />}
+      {playing && hud.prompt && <div className="prompt"><kbd>E</kbd>{hud.prompt}</div>}
+      {playing && hud.area && <div className="area" key={hud.area.id}><b>{hud.area.title}</b><span>{hud.area.sub}</span></div>}
+      {hud.stats && <pre className="stats">{hud.stats}</pre>}
+      {!playing && (
+        <div className={`menu ${started ? 'paused' : ''}`} onClick={() => ready && engine.current?.play()}>
+          <h1>Aurora Shopping</h1>
+          {error ? <p className="error">Não deu para carregar: {error}</p>
+            : ready ? <button type="button">{started ? 'Continuar' : 'Entrar'}</button>
+            : <div className="bar"><i style={{ width: `${progress * 100}%` }} /></div>}
+          <fieldset onClick={(e) => e.stopPropagation()}>
+            <legend>Mapa</legend>
+            {STATES.map(([s, label]) => <label key={s}><input type="radio" name="state" checked={state === s} onChange={() => { location.search = s === 'antes' ? '?mapa=antes' : ''; }} /><span>{label}</span></label>)}
+          </fieldset>
+          <fieldset onClick={(e) => e.stopPropagation()}>
+            <legend>Gráficos</legend>
+            {LEVELS.map(([q, label]) => <label key={q}><input type="radio" name="quality" checked={quality === q} onChange={() => { setQuality(q); saveQuality(q); engine.current?.setQuality(q); }} /><span>{label}</span></label>)}
+          </fieldset>
+          <dl>{CONTROLS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        </div>
+      )}
+    </main>
+  );
+}

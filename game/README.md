@@ -1,0 +1,80 @@
+# Aurora Shopping
+
+First-person exploration prototype: a closed mall during a power cut. Next.js 16, plain three.js, no physics engine.
+
+```bash
+bun install
+bun run dev      # http://localhost:3000
+bun run test     # walks the real controller through the whole map
+bun run build && bun run start
+```
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| WASD / arrows, mouse | walk, look |
+| Shift | run |
+| C | crouch (toggle; stays down while there is no headroom) |
+| F | lighter |
+| E | shop light switch, storey breaker |
+| F3 | frame rate, draw calls, cell and position; then L switches every lamp |
+
+In development, or with `?debug`, the engine is available as `window.mall`.
+
+## Two states of the same mall
+
+| State | How to open | What it is |
+| --- | --- | --- |
+| `surto` | default | Minutes after the outbreak began, in the middle of a crowded sale. Power is out, except for a few shops |
+| `antes` | `?mapa=antes`, or the menu | The mall intact, lights on, sale running. For the opening of the game |
+
+Both come from the same generator, so walls, shops and routes match. Damage only ever goes into `surto` (`tools/mall/outbreak.py`, inside `chaos` or behind `if SURTO`). Keep it recent: dropped bags, tipped furniture, fresh blood. No dust, cracks, rust or decay.
+
+## How the map is made
+
+Everything in `public/map` is generated. Edit the scripts, not the output.
+
+| Step | Command (from the repository root) | Output |
+| --- | --- | --- |
+| Textures | `python3 tools/mall/textures.py` | `tiles.webp`, `decals.webp`, `tools/mall/atlas.json` |
+| Geometry, collision, visibility | `blender -b --factory-startup --python tools/mall/build.py -- --state surto` | `surto/mall.bin.gz`, `surto/mall.json`, `models/shopping_surto.blend` |
+| Light | `blender -b --factory-startup --python tools/mall/bake.py -- 28 surto` | `surto/light_p1..4.webp` |
+
+Run geometry and light again with `antes` for the other state.
+
+Bake again after any geometry change: lightmap coordinates come from the geometry build. The number is samples; 6 is enough for a preview. Add storeys to bake only those: `-- 6 surto 4`.
+
+- `tools/mall/shops.json`: brands, and which shops are open on each storey. To open a closed shop, add its number there, then run geometry and light. Numbers: 1-8 north row, 9-16 south row (both west to east), 17-20 island south, 21-23 island north.
+- `tools/mall/shops.py`: storefronts and one interior layout per kind of shop.
+- `tools/mall/geom.py`: primitives and furniture. Solid furniture adds its own collision box.
+- `tools/mall/outbreak.py`: sale decoration (both states), chaos (`surto` only), and which shops still have power (`LIT`: 2 steady, 3 failing).
+- `tools/mall/iris.py`: íris, the VR and AR store on the top floor. It takes three slots (33.75 x 12 m), has its own random stream, and holds its opening party (both states) and its wreckage (`surto` only).
+- `tools/mall/build.py`: mall, service corridors, stairs, escalators, export.
+
+The `.blend` files are for looking around. Changes made in them do not reach the game.
+
+## How it stays light
+
+- One vertex buffer for the whole mall, and one draw per material per cell. Each cell stores the list of cells visible from it; the rest is never submitted.
+- Light is baked per storey in four bands: occlusion, moonlight, lamps, battery-powered emergency lights. Lamp level is a value per cell, so switching a shop on costs nothing.
+- The lighter is the only light with a shadow map. Occlusion also darkens its light, which keeps corners dark without screen-space effects.
+- The ink look comes from the surface shader (`src/shader.ts`: five light bands with hatching on the dark side of each edge) and one full-screen pass that draws lines from the depth buffer (`src/post.ts`).
+
+## Graphics presets
+
+Chosen in the menu and remembered by the browser. Values are in `src/quality.ts`.
+
+| Preset | Resolution | Anti-aliasing | Lighter shadow | Ink lines | Dust and moonlight shafts |
+| --- | --- | --- | --- | --- | --- |
+| Baixo | 75% | none | 512 | no | no |
+| Médio | 100%, no high-density pixels | 2x | 1024 | yes | yes |
+| Alto | 100%, up to 2x density | 4x | 2048 | yes | yes |
+
+Touch devices start on Baixo. Still to do for mobile: touch controls and smaller lightmaps (about 64 MB of GPU memory in every preset).
+
+## Hooks for later
+
+Rules for items, combat and health: [docs/design-notes.md](docs/design-notes.md).
+
+`mall.json` has `markers`: `esconderijo` (hiding spots), `susto_grade` and `susto_vitrine` (closed shops something can come out of). Nothing uses them yet.

@@ -1,0 +1,8 @@
+node_modules/
+.next/
+__pycache__/
+*.blend[0-9]*
+# local copies of earlier stages
+backup/
+# written by tools/mall/build.py, read by bake.py
+tools/mall/*.npz
