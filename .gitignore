@@ -6,3 +6,7 @@ __pycache__/
 backup/
 # written by tools/mall/build.py, read by bake.py
 tools/mall/*.npz
+# old version, replaced by game/
+/index.html
+/server.mjs
+/vendor/
