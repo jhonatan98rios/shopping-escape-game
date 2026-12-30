@@ -34,14 +34,14 @@ export class World {
     this.lamp = new Float32Array(n); this.want = new Float32Array(n); this.delay = new Float32Array(n);
     this.cellData = new Uint8Array(n * 2 * 4);
     this.cellTex = new THREE.DataTexture(this.cellData, n, 2);
-    const tint: Record<string, number[]> = { atrio: [60, 84, 130], corredor: [52, 62, 92], loja: [56, 54, 74], servico: [66, 58, 54], sala: [74, 60, 48], escada: [56, 64, 70] };
+    const tint: Record<string, number[]> = { atrium: [60, 84, 130], corridor: [52, 62, 92], shop: [56, 54, 74], service: [66, 58, 54], room: [74, 60, 48], stairs: [56, 64, 70] };
     data.cells.forEach((c, i) => {
       this.byName.set(c.name, i);
-      this.cellData.set([0, c.floor, c.fria ? 255 : 0, 255], i * 4);
+      this.cellData.set([0, c.floor, c.cool ? 255 : 0, 255], i * 4);
       this.cellData.set([...tint[c.zone], 255], (n + i) * 4);
     });
     this.shared.uCells.value = this.cellTex;
-    if (data.state === 'antes') { this.shared.uLamps.value = 2.6; for (let i = 0; i < n; i++) this.power(i); }
+    if (data.state === 'before') { this.shared.uLamps.value = 2.6; for (let i = 0; i < n; i++) this.power(i); }
     else { this.shared.uEmergency.value = 1; for (const [i, mode] of data.power) { this.power(i); if (mode === 3) this.failing.add(i); } }
     this.cellTex.needsUpdate = true;
   }
@@ -115,7 +115,7 @@ export class World {
     const mats = { map: makeMapMaterial(this.shared, false), decal: makeMapMaterial(this.shared, true), glass: makeGlassMaterial(this.shared) };
     this.data.cells.forEach((c, id) => {
       const list: THREE.Mesh[] = [], b = c.box;
-      const grow = c.zone === 'loja' ? 0.6 : 0.9, mid = new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+      const grow = c.zone === 'shop' ? 0.6 : 0.9, mid = new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
       const sphere = new THREE.Sphere(mid.clone().divideScalar(UNIT), (Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + grow) / UNIT);
       const add = (first: number, quads: number, mat: THREE.Material, order: number, cast: boolean) => {
         const g = new THREE.BufferGeometry();
@@ -163,7 +163,7 @@ export class World {
   toggle(target: string): boolean {
     const one = this.byName.get(target);
     if (one !== undefined) { const on = this.want[one] === 0; this.setLamp(one, on); return on; }
-    const ids = this.data.cells.map((c, i) => [c, i] as const).filter(([c]) => c.name.startsWith(target) && c.zone !== 'loja').map(([, i]) => i);
+    const ids = this.data.cells.map((c, i) => [c, i] as const).filter(([c]) => c.name.startsWith(target) && c.zone !== 'shop').map(([, i]) => i);
     const on = this.want[ids[0]] === 0, cur = this.data.cells[Math.max(0, this.current)].box;
     for (const i of ids) { const b = this.data.cells[i].box; this.setLamp(i, on, on ? 0.25 + Math.hypot((b[0] + b[3] - cur[0] - cur[3]) / 2, (b[2] + b[5] - cur[2] - cur[5]) / 2) * 0.035 : 0); }
     return on;

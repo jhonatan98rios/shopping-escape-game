@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import antes from '../public/map/antes/mall.json';
-import surto from '../public/map/surto/mall.json';
+import before from '../public/map/before/mall.json';
+import outbreak from '../public/map/outbreak/mall.json';
 import { CollisionWorld } from '../src/collision';
 import { Player, RADIUS } from '../src/player';
 import type { MallData, Vec3 } from '../src/types';
 
-for (const [state, data] of Object.entries({ antes, surto })) describe(state, () => {
+for (const [state, data] of Object.entries({ before, outbreak })) describe(state, () => {
 const mall = data as unknown as MallData;
 const world = CollisionWorld.from(mall);
 const DT = 1 / 60;
@@ -57,7 +57,7 @@ describe('walking', () => {
   });
 
   test('every open shop can be crossed from the corridor to its back exit', () => {
-    const shops = mall.cells.filter((c) => c.zone === 'loja');
+    const shops = mall.cells.filter((c) => c.zone === 'shop');
     expect(shops.length).toBeGreaterThan(20);
     for (const c of shops) {
       const [x0, y, z0, x1, , z1] = c.box, m = (x0 + x1) / 2;
@@ -120,7 +120,7 @@ describe('robustness', () => {
 describe('map data', () => {
   test('every place the player can be belongs to a cell, and visibility is symmetric', () => {
     mall.cells.forEach((c, i) => { expect(c.vis).toContain(i); for (const v of c.vis) expect(mall.cells[v].vis).toContain(i); });
-    expect(cell('P1_ATR_O')).toBeDefined();
+    expect(cell('P1_ATR_W')).toBeDefined();
   });
 });
 });

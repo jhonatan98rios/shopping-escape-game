@@ -43,7 +43,7 @@ export class Air {
           gl_FragColor = vec4(vec3(0.3, 0.46, 0.9) * 0.013 * side * bars * fall * near, 1.0);
         }`,
     });
-    const top = Math.max(...data.cells.filter((c) => c.zone === 'atrio').map((c) => c.box[1])) + 6.6;
+    const top = Math.max(...data.cells.filter((c) => c.zone === 'atrium').map((c) => c.box[1])) + 6.6;
     for (const x of [-33.5, 33.5]) for (let i = 0; i < 3; i++) {
       const w = 9.5, g2 = new THREE.PlaneGeometry(w, top), a = g2.getAttribute('position');
       for (let j = 0; j < a.count; j++) if (a.getY(j) < 0) a.setX(j, a.getX(j) * 1.12 + 1.6);      // moon is not straight above

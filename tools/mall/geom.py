@@ -1,6 +1,6 @@
 """Geometry buffers, local frames, colliders and furniture for the mall. Blender axes: Z up."""
 import json, math, os, random, sys
-STATE = sys.argv[sys.argv.index('--state') + 1] if '--state' in sys.argv else 'surto'      # antes | surto
+STATE = sys.argv[sys.argv.index('--state') + 1] if '--state' in sys.argv else 'outbreak'      # before | outbreak
 HERE = os.path.dirname(os.path.abspath(__file__))
 ATLAS = json.load(open(os.path.join(HERE, 'atlas.json')))
 PLAIN, PORC, CHECK, PLASTER, WOOD, METAL, CONC, CEILT, CERAM, SHUT, CARPET, SLAT, MARBLE, CARD, HAZ, TERR = range(16)
@@ -112,7 +112,7 @@ def goods(f, x0, x1, y, z, d, hmax, p=.32):
     while x < x1 - .3:
         w = min(rnd.uniform(.24, .6), x1 - x - .02)
         r, h, q, c = rnd.random(), rnd.uniform(.12, max(.14, hmax)), rnd.uniform(.6, .9), rnd.choice(GOODS)      # drawn either way, so both states share one layout
-        if r < p + (.22 if STATE == 'surto' else .45): f.box((x, y, z), (x + w, y + d * q, z + h), c, '-z')
+        if r < p + (.22 if STATE == 'outbreak' else .45): f.box((x, y, z), (x + w, y + d * q, z + h), c, '-z')
         x += w + rnd.uniform(.05, .5)
 def shelf(f, w=2.0, h=2.0, d=.42, col=GRAPH, board=WHITE, n=4, back=True, p=.25):
     if back: f.box((0, 0, 0), (w, .03, h), col, '-z-y')
@@ -133,7 +133,7 @@ def gondola(f, w=3.0, h=1.4, col=GRAPH, board=WHITE, through=False, p=.22):
     f.solid((0, -d, 0), (w, d, h))
 def counter(f, w, d=.7, h=1.05, col=WOODC, top=GRAPH):
     f.box((0, 0, 0), (w, d, h - .05), col, '-z+z'); f.box((-.04, -.04, h - .05), (w + .04, d + .04, h), top); f.solid((-.04, -.04, 0), (w + .04, d + .04, h))
-def register(f): f.box((-.2, -.18, 0), (.2, .18, .12), BLACK, '-z'); f.box((-.18, .02, .12), (.18, .06, .4), BLACK, '-z'); f.sign('tela', (0, .06, .27), '+y', .32, .2)
+def register(f): f.box((-.2, -.18, 0), (.2, .18, .12), BLACK, '-z'); f.box((-.18, .02, .12), (.18, .06, .4), BLACK, '-z'); f.sign('screen', (0, .06, .27), '+y', .32, .2)
 def rack(f, w=1.6):
     f.box((-w/2, -.02, 1.45), (w/2, .02, 1.49), STEEL)
     for x in (-w/2, w/2 - .04): f.box((x, -.02, .06), (x + .04, .02, 1.45), STEEL, '-z+z'); f.box((x, -.3, 0), (x + .04, .3, .06), STEEL, '-z')
@@ -153,10 +153,10 @@ def chair(f, col=RED, fallen=False):
 def dining(f, col=RED, n=4, food=True):
     f.cyl(0, 0, .72, .76, .42, OAK, 8); f.cyl(0, 0, 0, .72, .05, GRAPH, 6, cap=False); f.cyl(0, 0, 0, .04, .24, GRAPH, 6); f.solid((-.36, -.36, 0), (.36, .36, .76))
     if food:
-        import outbreak; outbreak.tray(f.sub(.12, .1, .76, 25)); STATE == 'surto' and outbreak.crnd.random() < .5 and outbreak.tray(f.sub(-.7, .75, 0, 60), True)
+        import outbreak; outbreak.tray(f.sub(.12, .1, .76, 25)); STATE == 'outbreak' and outbreak.crnd.random() < .5 and outbreak.tray(f.sub(-.7, .75, 0, 60), True)
     for i in range(n):
         a = 360 / n * i + rnd.uniform(-14, 14); g = f.sub(.66 * math.sin(math.radians(a)), -.66 * math.cos(math.radians(a)), 0, a + 0)
-        r = rnd.random(); chair(g, col, STATE == 'surto' and r < .4)
+        r = rnd.random(); chair(g, col, STATE == 'outbreak' and r < .4)
 def mannequin(f, col=S('e6ddd0'), cloth=None):
     cl = cloth or rnd.choice([S(h) for h in ('8a4f5e', '4f6a86', '2e2e38', 'd0a24f', '59705c')]); f.cyl(0, 0, 0, .03, .2, STEEL, 6)
     for x in (-.09, .09): f.cyl(x, 0, .03, .86, .055, dim(cl, .6), 5, .085, False)
@@ -165,21 +165,21 @@ def mannequin(f, col=S('e6ddd0'), cloth=None):
 def booth(f, w=1.2, d=1.3, col=OAK, curtain=S('8a2f3f'), opened=True):
     """Fitting room: three walls and a curtain. Good hiding place."""
     for x in (0, w - .05): f.box((x, 0, 0), (x + .05, d, 2.2), col, '-z', sol=True)
-    f.box((0, d - .03, 2.05), (w, d, 2.12), STEEL); f.sign('tela', (w/2, .012, 1.2), '+y', .5, 1.4)
+    f.box((0, d - .03, 2.05), (w, d, 2.12), STEEL); f.sign('screen', (w/2, .012, 1.2), '+y', .5, 1.4)
     a, b = (.06, .32) if opened else (.06, w - .06); n = 4
     for i in range(n): x0, x1 = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; y0, y1 = (d - .02, d - .08) if i % 2 else (d - .08, d - .02); [f.quad(q, curtain) for q in ([(x1, y1, .15), (x0, y0, .15), (x0, y0, 2.05), (x1, y1, 2.05)], [(x0, y0, .15), (x1, y1, .15), (x1, y1, 2.05), (x0, y0, 2.05)])]
     if not opened: f.solid((0, d - .1, 0), (w, d, 2.2))
-    markers.append(('esconderijo', f.P((w/2, d/2, 0))))
+    markers.append(('hiding', f.P((w/2, d/2, 0))))
 def wardrobe(f, w=1.4, d=.65, h=2.1, col=WOODC, opened=False):
     f.box((0, 0, 0), (w, .03, h), col, '-z-y'); f.box((0, .03, 0), (.04, d, h), col, '-z'); f.box((w - .04, .03, 0), (w, d, h), col, '-z'); f.box((0, 0, h), (w, d, h + .04), col); f.box((.04, .03, 0), (w - .04, d, .08), col, '-z')
-    if opened: f.solid((0, 0, 0), (w, .04, h)); f.solid((0, 0, 0), (.05, d, h)); f.solid((w - .05, 0, 0), (w, d, h)); f.box((-.03, d, .05), (.01, d + w/2, h), dim(col, .9)); markers.append(('esconderijo', f.P((w/2, d/2, 0))))
+    if opened: f.solid((0, 0, 0), (w, .04, h)); f.solid((0, 0, 0), (.05, d, h)); f.solid((w - .05, 0, 0), (w, d, h)); f.box((-.03, d, .05), (.01, d + w/2, h), dim(col, .9)); markers.append(('hiding', f.P((w/2, d/2, 0))))
     else: f.box((.02, d, .05), (w/2 - .005, d + .03, h), dim(col, 1.1)); f.box((w/2 + .005, d, .05), (w - .02, d + .03, h), dim(col, 1.1)); [f.box((x, d + .03, 1), (x + .02, d + .05, 1.2), STEEL) for x in (w/2 - .06, w/2 + .04)]; f.solid((0, 0, 0), (w, d + .03, h))
 def bed(f, col=S('6f86a0')): f.box((-.8, 0, 0), (.8, .08, 1.0), WOODC, '-z'); f.box((-.8, .08, .12), (.8, 2.05, .3), WOODC); f.box((-.77, .1, .3), (.77, 2.02, .52), WHITE, '-z'); f.box((-.79, .75, .3), (.79, 2.04, .55), col, '-z'); [f.box((x, .16, .52), (x + .6, .5, .64), WHITE, '-z') for x in (-.7, .1)]; f.solid((-.8, 0, 0), (.8, 2.05, .56))
 def sofa(f, w=2.0, col=SOFA): f.box((0, 0, .08), (w, .85, .42), col); f.box((0, 0, .42), (w, .22, .85), col, '-z'); [f.box((x, 0, .42), (x + .2, .85, .62), col, '-z') for x in (0, w - .2)]; f.solid((0, 0, 0), (w, .85, .8))
 def fridge(f, w=2.0): f.box((0, 0, 0), (w, .7, 2.05), S('dfe3e6', METAL), '-z-y'); f.box((.06, .7, .2), (w - .06, .705, 1.8), BLACK, '-y'); [f.box((.08, .71, z), (w - .08, .715, z + .03), STEEL, '-y') for z in (.55, .9, 1.25, 1.55)]; f.box((w/2 - .02, .7, .2), (w/2 + .02, .74, 1.8), STEEL); f.solid((0, 0, 0), (w, .74, 2.05))
 def arcade(f):
     c = rnd.choice([S('3a2470'), S('1f3f78'), S('8a2340'), S('20242e')]); f.box((0, 0, 0), (.7, .55, 1.0), c, '-z'); f.box((0, 0, 1.0), (.7, .32, 1.8), c, '-z'); f.box((0, 0, 1.55), (.7, .5, 1.85), dim(c, 1.3)); f.box((.03, .55, .82), (.67, .78, .92), BLACK)
-    f.sign('tela', (.35, .32, 1.28), '+y', .58, .46); f.sign('fliper', (.35, .5, 1.7), '+y', .6, .26, 1); f.cyl(.2, .68, .92, 1.0, .02, RED, 5); [f.box((x, .64, .92), (x + .04, .68, .935), GOODS[i]) for i, x in enumerate((.36, .44, .52))]; f.solid((0, 0, 0), (.7, .72, 1.85))
+    f.sign('screen', (.35, .32, 1.28), '+y', .58, .46); f.sign('arcade_panel', (.35, .5, 1.7), '+y', .6, .26, 1); f.cyl(.2, .68, .92, 1.0, .02, RED, 5); [f.box((x, .64, .92), (x + .04, .68, .935), GOODS[i]) for i, x in enumerate((.36, .44, .52))]; f.solid((0, 0, 0), (.7, .72, 1.85))
 def plant(f, r=.4, h=1.7, pot=S('d8d2c4', TERR), sol=True):
     f.box((-r, -r, 0), (r, r, .55), pot, '-z'); f.box((-r + .06, -r + .06, .5), (r - .06, r - .06, .51), S('3a2c22'), '-z-x+x-y+y')
     for i in range(9):
@@ -189,9 +189,9 @@ def plant(f, r=.4, h=1.7, pot=S('d8d2c4', TERR), sol=True):
 def bench(f, w=2.0): f.box((-w/2, -.28, .4), (w/2, .28, .46), OAK); [f.box((x, -.24, 0), (x + .1, .24, .4), GRAPH, '-z+z') for x in (-w/2 + .2, w/2 - .3)]; f.solid((-w/2, -.28, 0), (w/2, .28, .46))
 def bin_(f): f.box((-.22, -.22, 0), (.22, .22, .85), GRAPH, '-z'); f.box((-.14, .22, .62), (.14, .225, .76), BLACK, '-y'); f.solid((-.22, -.22, 0), (.22, .22, .85))
 def totem(f):
-    f.box((-.5, -.12, 0), (.5, .12, 2.1), GRAPH, '-z'); [f.sign('mapa', (0, s * .12, 1.25), n, .86, 1.29) for s, n in ((-1, '-y'), (1, '+y'))]; f.solid((-.5, -.12, 0), (.5, .12, 2.1))
-def vending(f): f.box((0, 0, 0), (.95, .8, 1.85), rnd.choice([S('b0303a', METAL), S('2a5f9a', METAL)]), '-z'); f.sign('venda', (.42, .8, 1.02), '+y', .72, 1.44); f.solid((0, 0, 0), (.95, .8, 1.85))
-def atm(f): f.box((0, 0, 0), (.7, .5, 1.6), S('e6b422', METAL), '-z'); f.box((.08, .5, .75), (.62, .62, .85), GRAPH); f.sign('tela', (.35, .5, 1.12), '+y', .46, .34); f.solid((0, 0, 0), (.7, .6, 1.6))
+    f.box((-.5, -.12, 0), (.5, .12, 2.1), GRAPH, '-z'); [f.sign('directory', (0, s * .12, 1.25), n, .86, 1.29) for s, n in ((-1, '-y'), (1, '+y'))]; f.solid((-.5, -.12, 0), (.5, .12, 2.1))
+def vending(f): f.box((0, 0, 0), (.95, .8, 1.85), rnd.choice([S('b0303a', METAL), S('2a5f9a', METAL)]), '-z'); f.sign('vending', (.42, .8, 1.02), '+y', .72, 1.44); f.solid((0, 0, 0), (.95, .8, 1.85))
+def atm(f): f.box((0, 0, 0), (.7, .5, 1.6), S('e6b422', METAL), '-z'); f.box((.08, .5, .75), (.62, .62, .85), GRAPH); f.sign('screen', (.35, .5, 1.12), '+y', .46, .34); f.solid((0, 0, 0), (.7, .6, 1.6))
 def boxes(f, n=3):
     for i in range(n): w, d, h = rnd.uniform(.35, .55), rnd.uniform(.3, .45), rnd.uniform(.25, .45); x = (i % 2) * .5 - .25; z = 0 if i < 2 else .4; g = f.sub(x, 0, z, rnd.choice((0, 0, 0)) + rnd.uniform(-8, 8)); g.box((-w/2, -d/2, 0), (w/2, d/2, h if i >= 2 else .4), CARDB, '-z')
     f.solid((-.5, -.25, 0), (.5, .25, .42 if n < 3 else .8)) if f.r % 90 == 0 else None
@@ -204,7 +204,7 @@ def kiosk(f, key, col):
     """Island kiosk 3 x 2.2 with roof. The counter ring has a gap at the back: crouch inside to hide."""
     for lo, hi in (((-1.5, -1.1, 0), (1.5, -.65, 1.05)), ((-1.5, -.65, 0), (-1.05, 1.1, 1.05)), ((1.05, -.65, 0), (1.5, 1.1, 1.05)), ((-1.05, .65, 0), (-.1, 1.1, 1.05))): f.box(lo, hi, col, '-z', sol=True)
     for x in (-1.45, 1.37): [f.box((x, y, 1.05), (x + .08, y + .08, 2.5), GRAPH, '-z') for y in (-1.05, .97)]; f.solid((x, -1.05, 1.05), (x + .08, -.97, 2.5)); f.solid((x, .97, 1.05), (x + .08, 1.05, 2.5))
-    f.box((-1.6, -1.2, 2.5), (1.6, 1.2, 2.95), dim(col, .7)); [f.sign('loja_' + key, (0, s * 1.2, 2.725), n, 2.0, .39, 1) for s, n in ((-1, '-y'), (1, '+y'))]; register(f.sub(-.6, -.88, 1.05, 0)); f.lamp(0, 0, 2.49, 1.4, .5, .3, False); markers.append(('esconderijo', f.P((0, 0, 0))))
+    f.box((-1.6, -1.2, 2.5), (1.6, 1.2, 2.95), dim(col, .7)); [f.sign('shop_' + key, (0, s * 1.2, 2.725), n, 2.0, .39, 1) for s, n in ((-1, '-y'), (1, '+y'))]; register(f.sub(-.6, -.88, 1.05, 0)); f.lamp(0, 0, 2.49, 1.4, .5, .3, False); markers.append(('hiding', f.P((0, 0, 0))))
 def wet_sign(f): [f.quad(q, S('f0c832')) for q in ([(-.15, -.16, 0), (.15, -.16, 0), (.12, 0, .6), (-.12, 0, .6)], [(.15, .16, 0), (-.15, .16, 0), (-.12, 0, .6), (.12, 0, .6)])]
 def hang_sign(f, name, z=3.55):
     """Double-sided wayfinding board, hung from the ceiling, facing +-x."""

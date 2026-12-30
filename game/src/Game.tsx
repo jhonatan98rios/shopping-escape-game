@@ -4,19 +4,19 @@ import type { Engine, Hud } from './engine';
 import type { MallState } from './types';
 import { loadQuality, saveQuality, type Quality } from './quality';
 
-const LEVELS: [Quality, string][] = [['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']];
-const STATES: [MallState, string][] = [['surto', 'Surto'], ['antes', 'Antes do surto']];
+const LEVELS: [Quality, string][] = [['low', 'Baixo'], ['medium', 'Médio'], ['high', 'Alto']];
+const STATES: [MallState, string][] = [['outbreak', 'Surto'], ['before', 'Antes do surto']];
 const CONTROLS: [string, string][] = [['W A S D', 'andar'], ['Shift', 'correr'], ['C', 'agachar'], ['F', 'isqueiro'], ['E', 'interagir'], ['Esc', 'pausar']];
 
 export default function Game() {
   const canvas = useRef<HTMLCanvasElement>(null), engine = useRef<Engine | null>(null);
-  const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('alto'), [state, setState] = useState<MallState>('surto');
+  const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('high'), [state, setState] = useState<MallState>('outbreak');
   const [error, setError] = useState<string | null>(null), [hud, setHud] = useState<Hud>({ prompt: null, area: null, stats: null });
 
   useEffect(() => {
     let dead = false;
     (async () => {
-      const st: MallState = new URLSearchParams(location.search).get('mapa') === 'antes' ? 'antes' : 'surto';
+      const st: MallState = new URLSearchParams(location.search).get('map') === 'before' ? 'before' : 'outbreak';
       setState(st);
       const [{ World }, { Engine }] = await Promise.all([import('./world'), import('./engine')]);
       const world = await World.load('/map', st, (f) => !dead && setProgress(f));
@@ -47,7 +47,7 @@ export default function Game() {
             : <div className="bar"><i style={{ width: `${progress * 100}%` }} /></div>}
           <fieldset onClick={(e) => e.stopPropagation()}>
             <legend>Mapa</legend>
-            {STATES.map(([s, label]) => <label key={s}><input type="radio" name="state" checked={state === s} onChange={() => { location.search = s === 'antes' ? '?mapa=antes' : ''; }} /><span>{label}</span></label>)}
+            {STATES.map(([s, label]) => <label key={s}><input type="radio" name="state" checked={state === s} onChange={() => { location.search = s === 'before' ? '?map=before' : ''; }} /><span>{label}</span></label>)}
           </fieldset>
           <fieldset onClick={(e) => e.stopPropagation()}>
             <legend>Gráficos</legend>

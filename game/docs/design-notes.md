@@ -6,12 +6,12 @@ Items, combat and health are notes only: none of it is implemented yet.
 
 - The outbreak has only just begun, during a big sale. The mall was packed.
 - It must never read as a long-abandoned building.
-- The game opens by showing the whole mall intact, so an undamaged copy of the map is kept (`antes`).
+- The game opens by showing the whole mall intact, so an undamaged copy of the map is kept (`before`).
 
 ## Opening (decided, not in the game yet)
 
 - Semi-playable. A group of friends arrives for the opening event of a new shop on the top floor.
-- The whole way there runs in the engine, on the intact map (`antes`), with dialogue.
+- The whole way there runs in the engine, on the intact map (`before`), with dialogue.
 - The player looks around freely but cannot walk or attack.
 - It lasts a few minutes. Its only job is to set the mood.
 - The shop is **íris** (working name), in the game already: Apple-style, all white, the largest in the mall, top floor. It sells virtual and augmented reality.

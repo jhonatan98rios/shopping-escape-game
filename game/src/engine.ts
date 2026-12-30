@@ -12,7 +12,7 @@ import type { Interact } from './types';
 export interface Hud { prompt: string | null; area: { title: string; sub: string; id: number } | null; stats: string | null }
 
 const REACH = 1.9;
-const ROOMS: Record<string, string> = { segura: 'Sala segura', deposito: 'Depósito', banheiro: 'Banheiro', energia: 'Quadro de energia' };
+const ROOMS: Record<string, string> = { safe: 'Sala segura', storage: 'Depósito', restroom: 'Banheiro', power: 'Quadro de energia' };
 
 export class Engine {
   readonly player: Player;
@@ -53,7 +53,7 @@ export class Engine {
     this.collision = CollisionWorld.from(world.data);
     this.player = new Player(this.collision, world.data.spawn.pos, world.data.spawn.yaw);
     this.player.onStep = (l) => this.sound.step(l);
-    if (world.data.state === 'surto') this.flame = this.flameWant = 1;
+    if (world.data.state === 'outbreak') this.flame = this.flameWant = 1;
     this.camera.rotation.order = 'YXZ';
     this.lighter.castShadow = true;
     this.lighter.shadow.camera.near = 0.12; this.lighter.shadow.bias = -0.002; this.lighter.shadow.normalBias = 0.03;
@@ -135,7 +135,7 @@ export class Engine {
 
   private interact() {
     if (!this.target) return;
-    this.sound.toggle(this.target.kind === 'energia');
+    this.sound.toggle(this.target.kind === 'power');
     this.world.toggle(this.target.target);
   }
 
@@ -157,7 +157,7 @@ export class Engine {
     let best = -1, bd = 26;
     const p = this.player;
     this.world.data.cells.forEach((c, i) => {
-      if (c.zone !== 'loja' || Math.abs(c.box[1] - p.y) > 4 || this.world.lampLevel(i) <= 0) return;
+      if (c.zone !== 'shop' || Math.abs(c.box[1] - p.y) > 4 || this.world.lampLevel(i) <= 0) return;
       const d = Math.hypot((c.box[0] + c.box[3]) / 2 - p.x, (c.box[2] + c.box[5]) / 2 - p.z);
       if (d < bd) { bd = d; best = i; }
     });
@@ -209,16 +209,16 @@ export class Engine {
 
   private areaId = 0; private areaName = '';
   private announce() {
-    const c = this.world.data.cells[this.world.current], fl = `${c.floor + 1}º piso · ${this.world.data.andares[c.floor]}`;
-    const title = c.nome ?? (c.tipo ? ROOMS[c.tipo] : c.zone === 'servico' ? 'Corredor de serviço' : c.zone === 'escada' ? 'Escada de emergência' : 'Aurora Shopping');
+    const c = this.world.data.cells[this.world.current], fl = `${c.floor + 1}º piso · ${this.world.data.floors[c.floor]}`;
+    const title = c.label ?? (c.room ? ROOMS[c.room] : c.zone === 'service' ? 'Corredor de serviço' : c.zone === 'stairs' ? 'Escada de emergência' : 'Aurora Shopping');
     if (title + fl === this.areaName) return;
     this.areaName = title + fl;
     this.hud = { ...this.hud, area: { title, sub: fl, id: ++this.areaId } }; this.onHud(this.hud);
   }
 
   private emit() {
-    const on = this.target && (this.target.kind === 'luz' ? this.world.isLit(this.target.target) : this.world.isLit(this.target.target + 'ATR_O'));
-    const prompt = this.target ? (this.target.kind === 'luz' ? (on ? 'Apagar luzes da loja' : 'Acender luzes da loja') : on ? 'Desligar energia do andar' : 'Religar energia do andar') : null;
+    const on = this.target && (this.target.kind === 'light' ? this.world.isLit(this.target.target) : this.world.isLit(this.target.target + 'ATR_W'));
+    const prompt = this.target ? (this.target.kind === 'light' ? (on ? 'Apagar luzes da loja' : 'Acender luzes da loja') : on ? 'Desligar energia do andar' : 'Religar energia do andar') : null;
     const i = this.renderer.info.render, p = this.player;
     const stats = this.showStats ? `${this.fps} fps · ${i.calls} draws · ${(i.triangles / 1000).toFixed(0)}k tris\n${this.world.data.cells[Math.max(0, this.world.current)].name} · ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}\nL: todas as luzes` : null;
     if (prompt !== this.hud.prompt || (stats !== this.hud.stats && (this.frames % 15 === 0 || !stats))) { this.hud = { ...this.hud, prompt, stats }; this.onHud(this.hud); }

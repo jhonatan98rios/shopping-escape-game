@@ -2,7 +2,7 @@
 three ordinary slots. Its opening party is why the player is here. Shop frame as in shops.py: x across the front, y into the shop."""
 from geom import *
 import outbreak
-from outbreak import SURTO, crnd, Lay, queue, bag, phone, shoe, cup, blood, clear
+from outbreak import OUTBREAK, crnd, Lay, queue, bag, phone, shoe, cup, blood, clear
 FLOOR, SLOTS, SIDE_DOOR = 3, (14, 15, 16), 6.0            # storey, slots taken, y of the door to the arcade
 IN_H, OPEN_H, GLASS_H, CEIL = 5.6, 3.0, 5.2, 6.1; DOOR = 2.2   # half width of the entrance
 W1, W2, SILVER, DARK = S('f6f7f8'), S('e6eaee', PLASTER), S('c3cad2', METAL), S('20242e')
@@ -71,7 +71,7 @@ def long_table(f, k, wrecked=False):
 def case(f, glow, shell, broken=False):
     """Glass case on a plinth with one helmet."""
     f.box((-.32, -.32, 0), (.32, .32, 1.0), W1, '-z'); f.box((-.325, -.325, .9), (.325, .325, .93), glow, '-z+z', 'e'); f.solid((-.32, -.32, 0), (.32, .32, 1.68)); battery(f, 0, 0, 2.6, .6, .6, .32)
-    if broken: f.floor('cacos', (.1, .75, 0), 1.3); f.floor('cacos', (0, 0, 1.0), .58); return
+    if broken: f.floor('shards', (.1, .75, 0), 1.3); f.floor('shards', (0, 0, 1.0), .58); return
     helmet(f.sub(0, 0, 1.02), 1.15, shell, glow); n = Chunk('')
     for ax, sg in (('x', -1), ('x', 1), ('y', -1), ('y', 1)): f.face(ax, sg * .3, sg, (-.3, .3), (1.0, 1.66), (1, 1, 1, 0), 'g')
     f.face('z', 1.66, 1, (-.3, .3), (-.3, .3), (1, 1, 1, 0), 'g')
@@ -88,12 +88,12 @@ def pod(f, glow):
     for (a, b), (c, e) in zip(zip(O, O[1:]), zip(I, I[1:])):
         f.quad([(b[0], 0, b[1]), (b[0], d, b[1]), (a[0], d, a[1]), (a[0], 0, a[1])], W1); f.quad([(e[0], d, e[1]), (e[0], .05, e[1]), (c[0], .05, c[1]), (c[0], d, c[1])], S('39404e')); f.quad([(a[0], d, a[1]), (b[0], d, b[1]), (e[0], d, e[1]), (c[0], d, c[1])], glow, 'e')
     f.face('y', .05, 1, (-w + t, w - t), (0, 1.6), S('39404e')); f.quad([(w - t, .05, 1.58), (-w + t, .05, 1.58), (-w * .62 + .04, .05, 2.11), (w * .62 - .04, .05, 2.11)], S('39404e')); f.sign('iris_ui_2', (0, .06, 1.5), '+y', .9, None, 2)
-    f.box((-w + t, .05, 0), (w - t, .5, .42), W2, '-z-y-x+x', sol=True); [f.solid(a, b) for a, b in (((-w, 0, 0), (-w + t, d, 2.2)), ((w - t, 0, 0), (w, d, 2.2)), ((-w, 0, 0), (w, .05, 2.2)), ((-w, 0, 2.1), (w, d, 2.2)))]; markers.append(('esconderijo', f.P((0, 1.05, 0)))); battery(f, 0, 1.1, 2.05, .7, .7, .22)
+    f.box((-w + t, .05, 0), (w - t, .5, .42), W2, '-z-y-x+x', sol=True); [f.solid(a, b) for a, b in (((-w, 0, 0), (-w + t, d, 2.2)), ((w - t, 0, 0), (w, d, 2.2)), ((-w, 0, 0), (w, .05, 2.2)), ((-w, 0, 2.1), (w, d, 2.2)))]; markers.append(('hiding', f.P((0, 1.05, 0)))); battery(f, 0, 1.1, 2.05, .7, .7, .22)
 def treadmill(f, glow):
     """Omnidirectional running deck with a waist ring, headset hanging from the ceiling."""
     lathe(f, 0, 0, 0, ((1.12, 0), (1.05, .14), (.96, .16)), W1, 14); f.cyl(0, 0, .16, .165, .9, DARK, 14); flat_ring(f, 0, 0, .9, .95, .15, .175, 14, glow, 'e'); flat_ring(f, 0, 0, .5, .58, .98, 1.06, 12, W1, 'm', glow)
     for a in (30, 150, 270): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); f.sub(c * .78, s * .78, 0, a).box((-.05, -.04, .15), (.05, .04, 1.02), SILVER, '-z'); f.sub(c * .67, s * .67, 0, a).box((-.12, -.04, .98), (.12, .04, 1.05), SILVER)
-    f.box((-.05, -.05, 2.25), (.05, .05, IN_H), W1, '+z'); f.box((-.02, -.02, 1.86), (.02, .02, 2.25), DARK, '-z+z'); headset(f.sub(0, 0), 1.76, W1, glow); f.solid((-1.0, -1.0, 0), (1.0, 1.0, 1.1)); f.floor('iris_piso', (0, 0, 0), 3.3); battery(f, 0, 0, 2.2, .8, .8, .45)
+    f.box((-.05, -.05, 2.25), (.05, .05, IN_H), W1, '+z'); f.box((-.02, -.02, 1.86), (.02, .02, 2.25), DARK, '-z+z'); headset(f.sub(0, 0), 1.76, W1, glow); f.solid((-1.0, -1.0, 0), (1.0, 1.0, 1.1)); f.floor('iris_floor', (0, 0, 0), 3.3); battery(f, 0, 0, 2.2, .8, .8, .45)
 def tree(f):
     f.box((-.6, -.6, 0), (.6, .6, .45), W1, '-z'); f.box((-.68, -.68, .4), (.68, .68, .46), S('cfa678', WOOD)); f.box((-.4, -.4, .46), (.4, .4, .47), S('3a2c22'), '-z'); f.solid((-.68, -.68, 0), (.68, .68, .46)); f.solid((-.2, -.2, .46), (.2, .2, 2.4)); f.cyl(0, 0, .46, 2.5, .07, WOODC, 6, .045, False)
     for x, y, z, r, c in ((0, 0, 2.2, .78, LEAF), (.42, .2, 1.95, .5, dim(LEAF, .85)), (-.4, -.22, 2.0, .54, dim(LEAF, 1.12)), (.05, -.1, 3.05, .55, dim(LEAF, 1.12))): lathe(f, x, y, z, [(r * a, r * b) for a, b in ((.5, 0), (1, .4), (.92, .9), (.45, 1.3))], c, 7)
@@ -103,7 +103,7 @@ def front(f, W):
     """Seen from the atrium: a wall of glass under a white band."""
     m = W / 2; a, b = m - DOOR, m + DOOR
     for x0, x1 in ((0, .25), (W - .25, W)): f.box((x0, -.2, 0), (x1, .02, GLASS_H), W1, '-z+z+y'); f.solid((x0, -.2, 0), (x1, .1, GLASS_H), True)
-    f.box((0, -.4, GLASS_H), (W, 0, CEIL), W2, '+y+z'); f.face('z', GLASS_H - .003, -1, (.3, W - .3), (-.36, -.3), PURE, 'e'); f.solid((0, -.4, GLASS_H), (W, .1, 6.4), True); f.decal('iris_logo', (m, -.4, 5.66), (1, 0, 0), (0, 0, 1), 2.3, None, 2 if SURTO else 0, .02, (1, 1, 1) if SURTO else (.1, .12, .17))      # white and lit in the dark, dark on white by day
+    f.box((0, -.4, GLASS_H), (W, 0, CEIL), W2, '+y+z'); f.face('z', GLASS_H - .003, -1, (.3, W - .3), (-.36, -.3), PURE, 'e'); f.solid((0, -.4, GLASS_H), (W, .1, 6.4), True); f.decal('iris_logo', (m, -.4, 5.66), (1, 0, 0), (0, 0, 1), 2.3, None, 2 if OUTBREAK else 0, .02, (1, 1, 1) if OUTBREAK else (.1, .12, .17))      # white and lit in the dark, dark on white by day
     glass = lambda x0, x1, z0, z1: f.face('y', 0, -1, (x0, x1), (z0, z1), (1, 1, 1, 0), 'g')
     for x0, x1 in ((.25, a), (b, W - .25)):
         n = 5; w = (x1 - x0) / n; f.box((x0, -.05, 0), (x1, .05, .08), SILVER, '-z-x+x'); f.solid((x0, -.08, 0), (x1, .08, GLASS_H))
@@ -124,33 +124,33 @@ def shell(c, f, W, D, name):
     flat_ring(f, m, 6.0, 2.0, 2.16, 4.25, 4.4, 28, W1, 'm', (1, 1, 1, 1)); [f.box((m + 2.08 * c_ - .008, 6 + 2.08 * s_ - .008, 4.4), (m + 2.08 * c_ + .008, 6 + 2.08 * s_ + .008, IN_H), SILVER, '-z+z') for c_, s_ in ((.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7))]
     # back wall: two screens and, between them, a ring of light around the staff door
     arch_ring(f, m, 1.2, d - .3, d, 1.62, 1.86, -math.asin(1.2 / 1.74), math.pi + math.asin(1.2 / 1.74), 26, W1); arch_ring(f, m, 1.2, d - .31, d - .29, 1.69, 1.77, -math.asin(1.2 / 1.74), math.pi + math.asin(1.2 / 1.74), 26, CYAN, 'e'); f.solid((m - 1.9, d - .3, 0), (m - 1.42, d, 2.6)); f.solid((m + 1.42, d - .3, 0), (m + 1.9, d, 2.6)); battery(f, m, d - 1.0, 3.0, 2.4, .5, .55)
-    f.sign('restrito', (m, d, 2.58), '-y', .6); f.sign('saida', (m, d, 3.4), '-y', .7, None, 2)
-    for x, n in ((m - 7.2, 'iris_vr'), (m + 7.2, 'iris_ra')): f.box((x - 4.7, d - .1, 1.05), (x + 4.7, d, 4.75), DARK, '+y'); f.sign(n, (x, d - .1, 2.9), '-y', 9.2, 3.46, 2); battery(f, x, d - 1.1, 3.6, 7.5, .5, 1.1)
-    f.box((m + 2.3 - .06, d - .03, 1.25), (m + 2.3 + .06, d, 1.42), W1, '+y'); interact.append(('luz', f.P((m + 2.3, d - .1, 1.33)), name)); f.decal('iris_logo', (.15, 6.0, 3.3), (0, 1, 0), (0, 0, 1), 3.4, None, 0, .006, (.1, .12, .17))
+    f.sign('staff_only', (m, d, 2.58), '-y', .6); f.sign('exit', (m, d, 3.4), '-y', .7, None, 2)
+    for x, n in ((m - 7.2, 'iris_vr'), (m + 7.2, 'iris_ar')): f.box((x - 4.7, d - .1, 1.05), (x + 4.7, d, 4.75), DARK, '+y'); f.sign(n, (x, d - .1, 2.9), '-y', 9.2, 3.46, 2); battery(f, x, d - 1.1, 3.6, 7.5, .5, 1.1)
+    f.box((m + 2.3 - .06, d - .03, 1.25), (m + 2.3 + .06, d, 1.42), W1, '+y'); interact.append(('light', f.P((m + 2.3, d - .1, 1.33)), name)); f.decal('iris_logo', (.15, 6.0, 3.3), (0, 1, 0), (0, 0, 1), 3.4, None, 0, .006, (.1, .12, .17))
 
 def fill(f, W):
     """Middle: tables. Low x: things to try. High x: glasses and cases. The middle aisle and the strip y 5..7 stay clear."""
     m = W / 2; k = 0
     for y in (3.2, 9.0):
-        for x in (-5.5, -2.7, 2.7, 5.5): long_table(f.sub(m + x, y), k, SURTO); k += 1
-    for i, (x, y) in enumerate(((-2.7, 3.2), (5.5, 3.2), (-5.5, 9.0), (2.7, 9.0))): holo(f, ('iris_ui_0', 'iris_ui_1', 'iris_globo', 'iris_ui_2')[i], m + x, y, 1.75, (.8, .8, .62, .8)[i])
+        for x in (-5.5, -2.7, 2.7, 5.5): long_table(f.sub(m + x, y), k, OUTBREAK); k += 1
+    for i, (x, y) in enumerate(((-2.7, 3.2), (5.5, 3.2), (-5.5, 9.0), (2.7, 9.0))): holo(f, ('iris_ui_0', 'iris_ui_1', 'iris_globe', 'iris_ui_2')[i], m + x, y, 1.75, (.8, .8, .62, .8)[i])
     for x in (m - 8.6, m + 8.6): [tree(f.sub(x, y)) for y in (3.2, 9.0)]
     treadmill(f.sub(4.6, 3.0), CYAN); treadmill(f.sub(4.9, 9.2), AMBER); wall_rack(f.sub(.15, 4.7, 0, 270), 3.4, 0)
     for y, g in ((8.2, CYAN), (10.3, VIOLET)): pod(f.sub(.17, y, 0, 270), g)
     g = f.sub(W - .15, 0, 0, 90); wall_rack(g.sub(1.3, 0), 3.4, 1); wall_rack(g.sub(7.4, 0), 4.0, 2)
-    for i, (x, y) in enumerate(((3.0, 2.2), (3.0, 4.2), (5.2, 3.2), (3.0, 8.2), (3.0, 10.2), (5.2, 9.2))): case(f.sub(W - x, y, 0, 180), (CYAN, AMBER, VIOLET)[i % 3], (W1, DARK, S('d9502e'), S('2f5fa8'), W1, DARK)[i], SURTO and i in (1, 5))
+    for i, (x, y) in enumerate(((3.0, 2.2), (3.0, 4.2), (5.2, 3.2), (3.0, 8.2), (3.0, 10.2), (5.2, 9.2))): case(f.sub(W - x, y, 0, 180), (CYAN, AMBER, VIOLET)[i % 3], (W1, DARK, S('d9502e'), S('2f5fa8'), W1, DARK)[i], OUTBREAK and i in (1, 5))
 
 def orb(f, z, col, r): lathe(f, 0, 0, z, [(r * a, r * b) for a, b in ((.12, 0), (.72, .45), (1, 1.15), (.8, 1.85), (.3, 2.2))], col, 8)
 def party(f, W):
-    """Opening day, outside the door. surto: the same things minutes after everyone ran."""
+    """Opening day, outside the door. outbreak: the same things minutes after everyone ran."""
     m = W / 2; COL = (S('f4f6f8'), S('8fdcee'), TEAL, S('c3cad2')); n = 26
     for i in range(n):
         a = math.pi * (i + .5) / n; x, z, r = m + 2.62 * math.cos(a), 3.15 * math.sin(a), irnd.uniform(.17, .25)
-        if SURTO and (irnd.random() < .3 or 4 < i < 10): continue
+        if OUTBREAK and (irnd.random() < .3 or 4 < i < 10): continue
         orb(f.sub(x + irnd.uniform(-.06, .06), -.5 + irnd.uniform(-.1, .1)), z, COL[i % 4], r)
-    f.box((m - 1.6, -3.4, 0), (m + 1.6, -.1, .012), S('2aa7c8', CARPET), '-z'); f.sign('iris_inaug', (m, -.06, 4.15), '-y', 4.2, None, 1 if not SURTO else 0)
-    queue(f.sub(m - 6.9, -1.7), 4, SURTO); queue(f.sub(m + 3.0, -1.7), 4, SURTO)
-    if not SURTO:
+    f.box((m - 1.6, -3.4, 0), (m + 1.6, -.1, .012), S('2aa7c8', CARPET), '-z'); f.sign('iris_opening', (m, -.06, 4.15), '-y', 4.2, None, 1 if not OUTBREAK else 0)
+    queue(f.sub(m - 6.9, -1.7), 4, OUTBREAK); queue(f.sub(m + 3.0, -1.7), 4, OUTBREAK)
+    if not OUTBREAK:
         for x in (m - 2.9, m + 2.9): outbreak.balloons(f.sub(x, -2.9), 4)
         return
     for _ in range(9): orb(f.sub(m + irnd.uniform(-5, 5), irnd.uniform(-3.4, -.6)), 0, COL[irnd.randrange(4)], .19)
@@ -159,8 +159,8 @@ def party(f, W):
 
 def wreck(f, g, W, D):
     """What the crowd left. f: atrium side, g: inside."""
-    m = W / 2; f.sign('trinco', (6.2, -.012, 1.6), '-y', 1.7); f.sign('trinco', (m + 5.0, -.012, 1.3), '-y', 1.5); f.floor('cacos', (6.2, -.6, 0), 1.4); g.sign('maos', (m + 5.9, .006, 1.35), '+y', .5)
-    blood(g.sub(m - .6, 2.2), 'sangue_0', 1.9, 30); blood(g.sub(m - .3, 4.3), 'arrasto', 3.0, 80); blood(g.sub(m + .3, 6.9), 'arrasto', 2.6, 94); blood(g.sub(m + .5, 9.4), 'pegadas', 1.9, 86); g.sign('mao', (m - 1.15, D - .15, 1.3), '-y', .3); blood(g.sub(7.6, 6.3), 'sangue_0', 1.3, 200); blood(g.sub(9.4, 6.0), 'pegadas', 1.8, 190); g.decal('maos', (.15, 6.6, 1.25), (0, 1, 0), (0, 0, 1), .5)
+    m = W / 2; f.sign('crack', (6.2, -.012, 1.6), '-y', 1.7); f.sign('crack', (m + 5.0, -.012, 1.3), '-y', 1.5); f.floor('shards', (6.2, -.6, 0), 1.4); g.sign('hands', (m + 5.9, .006, 1.35), '+y', .5)
+    blood(g.sub(m - .6, 2.2), 'blood_0', 1.9, 30); blood(g.sub(m - .3, 4.3), 'drag', 3.0, 80); blood(g.sub(m + .3, 6.9), 'drag', 2.6, 94); blood(g.sub(m + .5, 9.4), 'footprints', 1.9, 86); g.sign('hand', (m - 1.15, D - .15, 1.3), '-y', .3); blood(g.sub(7.6, 6.3), 'blood_0', 1.3, 200); blood(g.sub(9.4, 6.0), 'footprints', 1.8, 190); g.decal('hands', (.15, 6.6, 1.25), (0, 1, 0), (0, 0, 1), .5)
     for x, y, r, s, c in ((m + 1.1, 5.9, 40, W1, CYAN), (W - 4.2, 5.4, 200, DARK, AMBER), (7.4, 5.3, 120, W1, VIOLET)): helmet(Lay(g.sub(x, y, 0, r), .17), 1.1, s, c)
     for x, y, r in ((m - 1.4, 5.6, 20), (m + 4.1, 6.4, 250), (9.6, 5.2, 80), (W - 7.6, 6.3, 310)): headset(g.sub(x, y, 0, r), 0, W1, CYAN)
     t = n = 0
@@ -170,4 +170,4 @@ def wreck(f, g, W, D):
 
 def build(chunk_front, c, x0, W, fy, z, D, name):
     """Shop frame turned 180 degrees: the store is on the south side."""
-    F = lambda ch: Fr(ch, x0 + W, fy, z, 180); f, g = F(chunk_front), F(c); front(f, W); shell(c, g, W, D, name); fill(g, W); party(f, W); SURTO and wreck(f, g, W, D)
+    F = lambda ch: Fr(ch, x0 + W, fy, z, 180); f, g = F(chunk_front), F(c); front(f, W); shell(c, g, W, D, name); fill(g, W); party(f, W); OUTBREAK and wreck(f, g, W, D)

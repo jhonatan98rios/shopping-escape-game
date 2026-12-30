@@ -1,4 +1,4 @@
-"""Bakes one lightmap per storey on the GPU. Usage: blender -b --factory-startup --python tools/mall/bake.py -- <samples> <antes|surto> [storeys, e.g. 4 or 1,2]
+"""Bakes one lightmap per storey on the GPU. Usage: blender -b --factory-startup --python tools/mall/bake.py -- <samples> <before|outbreak> [storeys, e.g. 4 or 1,2]
 Reads tools/mall/bake_<state>.npz (written by build.py). Writes game/public/map/<state>/light_p1..4.webp: four grey bands
 stacked top to bottom: ambient occlusion, moonlight, lamps, emergency lights. Values are stored as square roots."""
 import bpy, os, sys, time, numpy as np

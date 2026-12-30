@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
-import antes from '../public/map/antes/mall.json';
-import surto from '../public/map/surto/mall.json';
+import before from '../public/map/before/mall.json';
+import outbreak from '../public/map/outbreak/mall.json';
 import { CollisionWorld } from '../src/collision';
 import type { MallData } from '../src/types';
 
 const S = 0.2, R = 0.3, STEP = 0.21;
 
-for (const [state, data] of Object.entries({ antes, surto })) {
+for (const [state, data] of Object.entries({ before, outbreak })) {
 const mall = data as unknown as MallData;
 const world = CollisionWorld.from(mall);
 

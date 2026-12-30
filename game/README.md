@@ -26,10 +26,10 @@ In development, or with `?debug`, the engine is available as `window.mall`.
 
 | State | How to open | What it is |
 | --- | --- | --- |
-| `surto` | default | Minutes after the outbreak began, in the middle of a crowded sale. Power is out, except for a few shops |
-| `antes` | `?mapa=antes`, or the menu | The mall intact, lights on, sale running. For the opening of the game |
+| `outbreak` | default | Minutes after the outbreak began, in the middle of a crowded sale. Power is out, except for a few shops |
+| `before` | `?map=before`, or the menu | The mall intact, lights on, sale running. For the opening of the game |
 
-Both come from the same generator, so walls, shops and routes match. Damage only ever goes into `surto` (`tools/mall/outbreak.py`, inside `chaos` or behind `if SURTO`). Keep it recent: dropped bags, tipped furniture, fresh blood. No dust, cracks, rust or decay.
+Both come from the same generator, so walls, shops and routes match. Damage only ever goes into `outbreak` (`tools/mall/outbreak.py`, inside `chaos` or behind `if OUTBREAK`). Keep it recent: dropped bags, tipped furniture, fresh blood. No dust, cracks, rust or decay.
 
 ## How the map is made
 
@@ -38,18 +38,19 @@ Everything in `public/map` is generated. Edit the scripts, not the output.
 | Step | Command (from the repository root) | Output |
 | --- | --- | --- |
 | Textures | `python3 tools/mall/textures.py` | `tiles.webp`, `decals.webp`, `tools/mall/atlas.json` |
-| Geometry, collision, visibility | `blender -b --factory-startup --python tools/mall/build.py -- --state surto` | `surto/mall.bin.gz`, `surto/mall.json`, `models/shopping_surto.blend` |
-| Light | `blender -b --factory-startup --python tools/mall/bake.py -- 28 surto` | `surto/light_p1..4.webp` |
+| Geometry, collision, visibility | `blender -b --factory-startup --python tools/mall/build.py -- --state outbreak` | `outbreak/mall.bin.gz`, `outbreak/mall.json`, `models/shopping_outbreak.blend` |
+| Light | `blender -b --factory-startup --python tools/mall/bake.py -- 28 outbreak` | `outbreak/light_p1..4.webp` |
 
-Run geometry and light again with `antes` for the other state.
+Run geometry and light again with `before` for the other state.
 
-Bake again after any geometry change: lightmap coordinates come from the geometry build. The number is samples; 6 is enough for a preview. Add storeys to bake only those: `-- 6 surto 4`.
+Bake again after any geometry change: lightmap coordinates come from the geometry build. The number is samples; 6 is enough for a preview. Add storeys to bake only those: `-- 6 outbreak 4`.
 
 - `tools/mall/shops.json`: brands, and which shops are open on each storey. To open a closed shop, add its number there, then run geometry and light. Numbers: 1-8 north row, 9-16 south row (both west to east), 17-20 island south, 21-23 island north.
+- `tools/mall/seeds.json`: fixed random seeds. They keep the approved layout; changing one rearranges that part of the mall.
 - `tools/mall/shops.py`: storefronts and one interior layout per kind of shop.
 - `tools/mall/geom.py`: primitives and furniture. Solid furniture adds its own collision box.
-- `tools/mall/outbreak.py`: sale decoration (both states), chaos (`surto` only), and which shops still have power (`LIT`: 2 steady, 3 failing).
-- `tools/mall/iris.py`: íris, the VR and AR store on the top floor. It takes three slots (33.75 x 12 m), has its own random stream, and holds its opening party (both states) and its wreckage (`surto` only).
+- `tools/mall/outbreak.py`: sale decoration (both states), chaos (`outbreak` only), and which shops still have power (`LIT`: 2 steady, 3 failing).
+- `tools/mall/iris.py`: íris, the VR and AR store on the top floor. It takes three slots (33.75 x 12 m), has its own random stream, and holds its opening party (both states) and its wreckage (`outbreak` only).
 - `tools/mall/build.py`: mall, service corridors, stairs, escalators, export.
 
 The `.blend` files are for looking around. Changes made in them do not reach the game.
@@ -63,18 +64,24 @@ The `.blend` files are for looking around. Changes made in them do not reach the
 
 ## Graphics presets
 
-Chosen in the menu and remembered by the browser. Values are in `src/quality.ts`.
+Chosen in the menu and remembered by the browser. Values are in `src/quality.ts` (`low`, `medium`, `high`); the menu shows them in Portuguese, like all text the player reads.
 
 | Preset | Resolution | Anti-aliasing | Lighter shadow | Ink lines | Dust and moonlight shafts |
 | --- | --- | --- | --- | --- | --- |
-| Baixo | 75% | none | 512 | no | no |
-| Médio | 100%, no high-density pixels | 2x | 1024 | yes | yes |
-| Alto | 100%, up to 2x density | 4x | 2048 | yes | yes |
+| Low | 75% | none | 512 | no | no |
+| Medium | 100%, no high-density pixels | 2x | 1024 | yes | yes |
+| High | 100%, up to 2x density | 4x | 2048 | yes | yes |
 
-Touch devices start on Baixo. Still to do for mobile: touch controls and smaller lightmaps (about 64 MB of GPU memory in every preset).
+Touch devices start on Low. Still to do for mobile: touch controls and smaller lightmaps (about 64 MB of GPU memory in every preset).
+
+## Naming
+
+Folders, files, code, data keys and docs are in English. Only what the player reads (menu, prompts, signs, shop names) is in Portuguese.
+
+Cells are named `P<storey>_<place>`: `ATR` atrium, `COR` mall corridor, `HALL` back hall, `SERV` service corridor, `ROOM`, `STAIR`, `SHOP_<number>`, with N, S, E, W for the side.
 
 ## Hooks for later
 
 Rules for items, combat and health: [docs/design-notes.md](docs/design-notes.md).
 
-`mall.json` has `markers`: `esconderijo` (hiding spots), `susto_grade` and `susto_vitrine` (closed shops something can come out of). Nothing uses them yet.
+`mall.json` has `markers`: `hiding` (hiding spots), `scare_shutter` and `scare_window` (closed shops something can come out of). Nothing uses them yet.
