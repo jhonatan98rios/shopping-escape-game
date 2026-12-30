@@ -27,7 +27,7 @@ Items, combat and health are notes only: none of it is implemented yet.
 | Stealth attack | Electrocutes the enemy. The player loses no health |
 | Grabbed, with a battery | Counter-attack with the taser. The player loses 20% of full health |
 | Grabbed, no battery | The player loses 60% of full health and escapes. A second grab like this is death |
-| Platforms | Desktop first. Mobile too: touch controls and graphics presets are in the game |
+| Platforms | Desktop first. Mobile too: touch controls, graphics presets and a separate resolution setting are in the game |
 | Enemies | Zombies, style not defined yet. Some come out of closed shops |
 
 With 100 health, plain subtraction gives all of the above, with no special case for the second grab.

@@ -25,6 +25,7 @@ dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; fo
 dl div { display: flex; gap: 8px; }
 dt { font-weight: 600; }
 dd { opacity: .7; }
+.options { display: grid; justify-items: center; gap: inherit; }
 fieldset { border: 0; padding: 0; display: flex; align-items: center; cursor: default; }
 legend { float: left; margin-right: 14px; font-size: 14px; opacity: .7; }
 fieldset input { position: absolute; opacity: 0; }
@@ -53,4 +54,5 @@ canvas { touch-action: none; }
 .touch .area b { font-size: 19px; }
 .touch .menu { padding: var(--top) var(--right) var(--bottom) var(--left); }
 .touch .menu fieldset span { padding: 11px 18px; }
-@media (max-height: 480px) { .menu { gap: 14px; } .menu h1 { font-size: 32px; } }
+@media (max-height: 480px) { .menu { gap: 14px; } .menu h1 { font-size: 32px; } .options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 32px; } }
+@media (max-width: 420px) { .touch .menu fieldset span { padding: 11px 13px; } }

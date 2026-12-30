@@ -72,17 +72,19 @@ The `.blend` files are for looking around. Changes made in them do not reach the
 - The lighter is the only light with a shadow map. Occlusion also darkens its light, which keeps corners dark without screen-space effects.
 - The ink look comes from the surface shader (`src/shader.ts`: five light bands with hatching on the dark side of each edge) and one full-screen pass that draws lines from the depth buffer (`src/post.ts`).
 
-## Graphics presets
+## Graphics and resolution
 
-Chosen in the menu and remembered by the browser. Values are in `src/quality.ts` (`low`, `medium`, `high`); the menu shows them in Portuguese, like all text the player reads.
+Two separate choices in the menu, both remembered by the browser. Values are in `src/quality.ts` (`low`, `medium`, `high`); the menu shows them in Portuguese, like all text the player reads.
 
-| Preset | Resolution | Anti-aliasing | Lighter shadow | Ink lines | Dust and moonlight shafts |
-| --- | --- | --- | --- | --- | --- |
-| Low | 75% | none | 512 | no | no |
-| Medium | 100%, no high-density pixels | 2x | 1024 | yes | yes |
-| High | 100%, up to 2x density | 4x | 2048 | yes | yes |
+| Preset | Anti-aliasing | Lighter shadow | Ink lines | Dust and moonlight shafts |
+| --- | --- | --- | --- | --- |
+| Low | none | 512 | no | no |
+| Medium | 2x | 1024 | yes | yes |
+| High | 4x | 2048 | yes | yes |
 
-Touch devices start on Low. Still to do for mobile: smaller lightmaps (about 64 MB of GPU memory in every preset).
+Resolution is a share of the screen's real pixels, per side: 25, 50, 75 or 100%. Half the resolution is a quarter of the pixels, so this is the setting with the largest effect on speed. A phone with a very dense screen can still look sharp at 50%.
+
+Touch devices start on Low, at the lowest resolution that is still readable (25% on a 3x screen). Others start on High, at up to 2 pixels per CSS pixel. Still to do for mobile: smaller lightmaps (about 64 MB of GPU memory in every preset).
 
 ## Naming
 

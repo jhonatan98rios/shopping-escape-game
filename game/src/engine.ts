@@ -7,7 +7,7 @@ import { makeHand } from './hand';
 import { Post } from './post';
 import { Air } from './air';
 import { TouchControls } from './touch';
-import { PRESETS, type Quality } from './quality';
+import { PRESETS, type Quality, type Resolution } from './quality';
 import type { Interact } from './types';
 
 export interface Hud { prompt: string | null; area: { title: string; sub: string; id: number } | null; stats: string | null; crouch: boolean; lighter: boolean }
@@ -49,7 +49,7 @@ export class Engine {
   /** playing with fingers: no pointer capture, on-screen controls */
   touching = false;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly world: World, private onHud: (h: Hud) => void, private onPlaying: (p: boolean) => void, private quality: Quality) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly world: World, private onHud: (h: Hud) => void, private onPlaying: (p: boolean) => void, private quality: Quality, private resolution: Resolution) {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }));
     r.autoClear = false; r.info.autoReset = false;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
@@ -144,9 +144,11 @@ export class Engine {
     this.resize();
   }
 
+  setResolution(r: Resolution) { this.resolution = r; this.resize(); }
+
   private resize() {
     const w = window.innerWidth, h = window.innerHeight, s = PRESETS[this.quality];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, s.maxRatio) * s.scale);
+    this.renderer.setPixelRatio(window.devicePixelRatio * this.resolution);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = this.handCam.aspect = w / h;
     // held upright, a phone would see a narrow slit: open the view until it is about 50 degrees across

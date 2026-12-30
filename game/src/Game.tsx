@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine, Hud } from './engine';
 import type { MallState } from './types';
-import { loadQuality, saveQuality, type Quality } from './quality';
+import { loadQuality, loadResolution, RESOLUTIONS, saveQuality, saveResolution, type Quality, type Resolution } from './quality';
 
 const LEVELS: [Quality, string][] = [['low', 'Baixo'], ['medium', 'Médio'], ['high', 'Alto']];
 const STATES: [MallState, string][] = [['outbreak', 'Surto'], ['before', 'Antes do surto']];
@@ -13,7 +13,7 @@ export default function Game() {
   const canvas = useRef<HTMLCanvasElement>(null), engine = useRef<Engine | null>(null);
   const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('high'), [state, setState] = useState<MallState>('outbreak');
   const [error, setError] = useState<string | null>(null), [hud, setHud] = useState<Hud>({ prompt: null, area: null, stats: null, crouch: false, lighter: false });
-  const [touch, setTouch] = useState(false);
+  const [touch, setTouch] = useState(false), [resolution, setResolution] = useState<Resolution>(1);
 
   useEffect(() => {
     let dead = false;
@@ -23,8 +23,8 @@ export default function Game() {
       const [{ World }, { Engine }] = await Promise.all([import('./world'), import('./engine')]);
       const world = await World.load('/map', st, (f) => !dead && setProgress(f));
       if (dead) return;
-      const q = loadQuality(); setQuality(q);
-      const e = new Engine(canvas.current!, world, setHud, (p) => { setPlaying(p); if (p) setStarted(true); }, q);
+      const q = loadQuality(), res = loadResolution(); setQuality(q); setResolution(res);
+      const e = new Engine(canvas.current!, world, setHud, (p) => { setPlaying(p); if (p) setStarted(true); }, q, res);
       engine.current = e;
       if (process.env.NODE_ENV !== 'production' || location.search.includes('debug')) (window as unknown as { mall: Engine }).mall = e;
       e.start(); setReady(true);
@@ -66,6 +66,7 @@ export default function Game() {
           {error ? <p className="error">Não deu para carregar: {error}</p>
             : ready ? <button type="button">{started ? 'Continuar' : 'Entrar'}</button>
             : <div className="bar"><i style={{ width: `${progress * 100}%` }} /></div>}
+          <div className="options">
           <fieldset onClick={(e) => e.stopPropagation()}>
             <legend>Mapa</legend>
             {STATES.map(([s, label]) => <label key={s}><input type="radio" name="state" checked={state === s} onChange={() => { location.search = s === 'before' ? '?map=before' : ''; }} /><span>{label}</span></label>)}
@@ -74,6 +75,11 @@ export default function Game() {
             <legend>Gráficos</legend>
             {LEVELS.map(([q, label]) => <label key={q}><input type="radio" name="quality" checked={quality === q} onChange={() => { setQuality(q); saveQuality(q); engine.current?.setQuality(q); }} /><span>{label}</span></label>)}
           </fieldset>
+          <fieldset onClick={(e) => e.stopPropagation()}>
+            <legend>Resolução</legend>
+            {RESOLUTIONS.map((r) => <label key={r}><input type="radio" name="resolution" checked={resolution === r} onChange={() => { setResolution(r); saveResolution(r); engine.current?.setResolution(r); }} /><span>{r * 100}%</span></label>)}
+          </fieldset>
+          </div>
           <dl>{(touch ? TOUCH_CONTROLS : CONTROLS).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </div>
       )}
