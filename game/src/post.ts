@@ -41,6 +41,7 @@ export class Post {
 
   setup(w: number, h: number, q: Preset) {
     this.dispose();
+    if (q.lite) return; // low draws straight to the screen
     const depth = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q.msaa, depthTexture: depth });
     const px = Math.max(1, Math.round(h / 1000)) ;
@@ -50,9 +51,9 @@ export class Post {
 
   render(r: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, hand: THREE.Scene, handCam: THREE.Camera) {
     const gl = r.getContext();
-    r.setRenderTarget(this.rt!); r.clear(); r.render(scene, camera);
+    r.setRenderTarget(this.rt ?? null); r.clear(); r.render(scene, camera);
     gl.depthRange(0, HAND_DEPTH * 0.9); r.render(hand, handCam); gl.depthRange(0, 1);
-    r.setRenderTarget(null); r.render(this.scene, this.cam);
+    if (this.rt) { r.setRenderTarget(null); r.render(this.scene, this.cam); }
   }
   dispose() { this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.rt = undefined; }
 }

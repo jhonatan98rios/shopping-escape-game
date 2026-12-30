@@ -70,7 +70,7 @@ def mall_floor(k):
         xa, xb = sorted((s * 16, s * 45)); vx = tuple(sorted((s * VX0, s * VX1))); hole = (*vx, -VY, VY); c = cell(p + nm, k, 'atrium', (xa, -15, z), (xb, 15, z + H)); f = Fr(c, 0, 0, z); X = lambda a, b: tuple(sorted((s * a, s * b))); cx = s * 33.5
         L = [((xa, xb, -15, -14.1), ed), ((xa, xb, 14.1, 15), ed), ((vx[0] - 1.1, vx[1] + 1.1, -VY - 1.1, VY + 1.1), dim(ed, 1.2)), ((vx[0] - .5, vx[1] + .5, -VY - .5, VY + .5), fl), ((*X(16, 26), 10.9, 11.1), ac), ((*X(16, 26), -11.1, -10.9), ac)]
         if k == 0: L += [((*vx, -VY, VY), S('c9b49a', TERR)), ((cx - 3.2, cx + 3.2, -3.2, 3.2), ed), ((cx - 2.8, cx + 2.8, -2.8, 2.8), S('e8dfce', TERR))]
-        c.plane(z, 1, (xa, xb, -15, 15), fl, L, [hole] if k else []); c.plane(z + CEIL, -1, (xa, xb, -15, 15), GYP, [], [hole])
+        c.plane(z, 1, (max(xa, -45 + T), min(xb, 45 - T), -15, 15), fl, L, [hole] if k else []); c.plane(z + CEIL, -1, (xa, xb, -15, 15), GYP, [], [hole])
         for a in ((xa, vx[0]), (vx[1], xb)): Fr(c, 0, 0, z) and None
         for y in (-11, 11): ceiling(f.sub(0, y), xa, xb, 3.4)
         def edge(z0, z1, col, off=0):
@@ -122,7 +122,7 @@ def ceiling(f, xa, xb, hw):
 
 def entrance(f, xw):
     """Main doors, shuttered from outside. Frosted panes let moonlight in."""
-    f.box((xw, -4.6, 0), (xw + .3, -4.3, 4.6), GRAPH, '-z-x'); f.box((xw, 4.3, 0), (xw + .3, 4.6, 4.6), GRAPH, '-z-x'); f.box((xw, -4.6, 3.6), (xw + .5, 4.6, 4.6), ACC[0], '-x'); f.sign('entrance', (xw + .5, 0, 4.1), '+x', 4.2, None, 1); n = 6; w = 8.6 / n
+    f.box((xw, -4.6, 0), (xw + .3, -4.3, 4.58), GRAPH, '-z-x'); f.box((xw, 4.3, 0), (xw + .3, 4.6, 4.58), GRAPH, '-z-x'); f.box((xw, -4.62, 3.6), (xw + .5, 4.62, 4.6), ACC[0], '-x'); f.sign('entrance', (xw + .5, 0, 4.1), '+x', 4.2, None, 1); n = 6; w = 8.6 / n
     for i in range(n):
         y = -4.3 + i * w; f.face('x', xw + .02, 1, (y + .06, y + w - .06), (.12, 3.54), S('2b4168' if OUTBREAK else '4a6a9c'), 'e'); f.box((xw, y - .05, 0), (xw + .12, y + .05, 3.6), STEEL, '-z-x'); f.box((xw, y, 1.0), (xw + .1, y + w, 1.08), STEEL, '-x-y+y')
         for j in range(5 if OUTBREAK else 0): yy = y + w * (j + .5) / 5; f.box((xw + .03, yy - .012, .1), (xw + .055, yy + .012, 3.55), GRAPH, '-x-z+z')
@@ -249,9 +249,9 @@ def escalators():
     for k in range(3):
         for s in (-1, 1):
             y = esc_y(s, k); f = Fr(ch(f'P{k+1}_ATR_' + ('W' if s < 0 else 'E')), s * 26.75, y, k * H, 180 if s < 0 else 0); n = 32; dx, dz = (E1 - E0) / n, H / n; ST = S('5a5d66', METAL)
-            f.box((0, -.83, 0), (E0, .83, .012), ST, '-z'); f.box((E1, -.83, H - .3), (EL, .83, H + .006), ST)
+            f.box((0, -.83, 0), (E0, .83, .012), ST, '-z'); f.box((E1, -.83, H - .33), (EL, .83, H + .006), ST)
             for i in range(n): x, zt = E0 + dx * i, dz * (i + 1); f.face('x', x, -1, (-.83, .83), (zt - dz, zt - .03), ST); f.face('x', x, -1, (-.83, .83), (zt - .03, zt), S('d8b23a')); f.face('z', zt, 1, (x, x + dx), (-.83, .83), ST)
-            f.quad([(E0, -1, -.5), (E0, 1, -.5), (E1, 1, H - .5), (E1, -1, H - .5)], GRAPH)
+            f.quad([(E0, -.83, -.5), (E0, .83, -.5), (E1, .83, H - .5), (E1, -.83, H - .5)], GRAPH)
             def bar(y0, y1, a, b, col):
                 pr = [(E0, a), (E1, H + a), (E1, H + b), (E0, b)]; f.quad([(x, y0, zz) for x, zz in pr], col); f.quad([(x, y1, zz) for x, zz in pr][::-1], col); f.quad([(E0, y0, b), (E1, y0, H + b), (E1, y1, H + b), (E0, y1, b)], col); f.quad([(E0, y1, a), (E1, y1, H + a), (E1, y0, H + a), (E0, y0, a)], col)
             for y0, y1 in ((-1, -.83), (.83, 1)):
@@ -260,9 +260,9 @@ def escalators():
             f.solid((0, -1, -.3), (E0 + .05, 1, 0)); f.solid((E1 - .01, -1, H - .3), (EL, 1, H)); xs = [f.P((E0, 0, 0))[0], f.P((E1, 0, 0))[0]]; slope('x', *xs, y - 1, y + 1, k * H, (k + 1) * H)
             for v in (-.95, .95): slope('x', *xs, y + v - .1, y + v + .1, k * H, (k + 1) * H, 'rail', 1.05); [f.solid((a, v - .1, w), (b, v + .1, w + 1.05)) for a, b, w in ((0, E0, 0), (E1, EL, H))]
             if k == 0:
-                top = lambda u: (u - E0) * H / (E1 - E0) - .1; f.box((1.9, -1, 0), (5.4, 1, .3), GRAPH, '-z')
-                for v, sg in ((-1, -1), (1, 1)): q = [(1.9, v, 0), (5.4, v, 0), (5.4, v, top(5.4)), (1.9, v, top(1.9))]; f.quad(q if sg < 0 else q[::-1], GRAPH)
-                f.face('x', 5.4, 1, (-1, 1), (0, top(5.4)), GRAPH); [f.solid((a, -1.05, 0), (b, 1.05, top(a))) for a, b in ((1.9, 2.9), (2.9, 3.9), (3.9, 4.9), (4.9, 5.4))]
+                top = lambda u: (u - E0) * H / (E1 - E0) - .1; f.box((1.9, -.97, 0), (5.4, .97, .3), GRAPH, '-z-y+y')      # set in from the side panels, or the two flicker
+                for v, sg in ((-.97, -1), (.97, 1)): q = [(1.9, v, 0), (5.4, v, 0), (5.4, v, top(5.4)), (1.9, v, top(1.9))]; f.quad(q if sg < 0 else q[::-1], GRAPH)
+                f.face('x', 5.4, 1, (-.97, .97), (0, top(5.4)), GRAPH); [f.solid((a, -1.05, 0), (b, 1.05, top(a))) for a, b in ((1.9, 2.9), (2.9, 3.9), (3.9, 4.9), (4.9, 5.4))]
 
 # ───────────────────────── lightmap packing ─────────────────────────
 def pack(quads, size):

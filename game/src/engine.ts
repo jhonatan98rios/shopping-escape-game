@@ -30,6 +30,7 @@ export class Engine {
   private handLight = new THREE.PointLight(0xffb870, 0, 1, 1.2);
   private handFill = new THREE.HemisphereLight(0x6f86b8, 0x1a1a22, 0.35);
   private keys = new Set<string>();
+  private lite = false;
   private crouch = false;
   private flame = 0; private flameWant = 0;
   private sway = new THREE.Vector2();
@@ -140,7 +141,9 @@ export class Engine {
     this.quality = q;
     const s = PRESETS[q], l = this.lighter.shadow;
     this.air.group.visible = s.air;
-    if (l.mapSize.x !== s.shadow) { l.mapSize.set(s.shadow, s.shadow); l.map?.dispose(); l.map = null; }
+    this.lite = s.lite; this.spill.visible = this.lighter.visible = this.halo.visible = !s.lite;
+    this.world.setLite(s.lite).catch((e) => console.error(e));
+    if (s.shadow && l.mapSize.x !== s.shadow) { l.mapSize.set(s.shadow, s.shadow); l.map?.dispose(); l.map = null; }
     this.resize();
   }
 
@@ -216,8 +219,9 @@ export class Engine {
     this.lighter.target.position.set(0.06, -0.12, -3).applyMatrix4(this.camera.matrixWorld);
     this.halo.position.set(-0.2, -0.1, -0.1).applyMatrix4(this.camera.matrixWorld);
     this.lighter.intensity = 9.5 * power; this.halo.intensity = 0.6 * power;
-    this.lighter.castShadow = this.flame > 0.02;
+    this.lighter.castShadow = !this.lite && this.flame > 0.02;
     w.shared.uLighter.value.set(this.lighter.position.x, this.lighter.position.y, this.lighter.position.z, power);
+    w.shared.uAim.value.subVectors(this.lighter.target.position, this.lighter.position).normalize();
 
     // hand
     this.sway.multiplyScalar(Math.exp(-dt * 7));
@@ -229,9 +233,9 @@ export class Engine {
     this.handLight.position.set(g.position.x + 0.03, g.position.y + 0.07, g.position.z + 0.05); this.handLight.intensity = 0.03 * power;
 
     if (w.updateVisibility(p.x, p.y + 0.2, p.z)) this.announce();
-    w.updateShadowCasters(this.lighter.position, 13);
+    if (!this.lite) w.updateShadowCasters(this.lighter.position, 13);
     w.update(dt, t);
-    this.updateSpill(dt);
+    if (!this.lite) this.updateSpill(dt);
     this.findTarget();
     this.emit();
   }

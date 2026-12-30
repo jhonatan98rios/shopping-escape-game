@@ -50,8 +50,9 @@ Everything in `public/map` is generated. Edit the scripts, not the output.
 | Textures | `python3 tools/mall/textures.py` | `tiles.webp`, `decals.webp`, `tools/mall/atlas.json` |
 | Geometry, collision, visibility | `blender -b --factory-startup --python tools/mall/build.py -- --state outbreak` | `outbreak/mall.bin.gz`, `outbreak/mall.json`, `models/shopping_outbreak.blend` |
 | Light | `blender -b --factory-startup --python tools/mall/bake.py -- 28 outbreak` | `outbreak/light_p1..4.webp` |
+| Half-size copies for the low preset | `python3 tools/mall/low.py` | every `*_low.webp` |
 
-Run geometry and light again with `before` for the other state.
+Run geometry and light again with `before` for the other state. Run the half-size step last, after any change to textures or light, or the low preset shows the old ones.
 
 Bake again after any geometry change: lightmap coordinates come from the geometry build. The number is samples; 6 is enough for a preview. Add storeys to bake only those: `-- 6 outbreak 4`.
 
@@ -69,22 +70,27 @@ The `.blend` files are for looking around. Changes made in them do not reach the
 
 - One vertex buffer for the whole mall, and one draw per material per cell. Each cell stores the list of cells visible from it; the rest is never submitted.
 - Light is baked per storey in four bands: occlusion, moonlight, lamps, battery-powered emergency lights. Lamp level is a value per cell, so switching a shop on costs nothing.
-- The lighter is the only light with a shadow map. Occlusion also darkens its light, which keeps corners dark without screen-space effects.
+- The lighter is the only light with a shadow map, and the low preset has none. Occlusion also darkens its light, which keeps corners dark without screen-space effects.
 - The ink look comes from the surface shader (`src/shader.ts`: five light bands with hatching on the dark side of each edge) and one full-screen pass that draws lines from the depth buffer (`src/post.ts`).
 
 ## Graphics and resolution
 
-Two separate choices in the menu, both remembered by the browser. Values are in `src/quality.ts` (`low`, `medium`, `high`); the menu shows them in Portuguese, like all text the player reads.
+Two separate choices in the menu, both remembered by the browser. Values are in `src/quality.ts` (`low`, `medium`, `high`, `max`); the menu shows them in Portuguese, like all text the player reads.
 
-| Preset | Anti-aliasing | Lighter shadow | Ink lines | Dust and moonlight shafts |
-| --- | --- | --- | --- | --- |
-| Low | none | 512 | no | no |
-| Medium | 2x | 1024 | yes | yes |
-| High | 4x | 2048 | yes | yes |
+| Preset | Renderer | Textures | Anti-aliasing | Lighter shadow | Ink lines | Dust and moonlight shafts |
+| --- | --- | --- | --- | --- | --- | --- |
+| Low | light | half size | none | none | no | no |
+| Medium | full | full size | none | 512 | no | no |
+| High | full | full size | 2x | 1024 | yes | yes |
+| Max | full | full size | 4x | 2048 | yes | yes |
+
+Low is a renderer of its own (`src/lowShader.ts`), made for weak phones. It draws straight to the screen, with no shadow map, no three.js lights on the map and no full-screen pass. Anything constant across a quad is worked out per vertex, so a pixel costs two texture reads and the lighter's falloff. Baked light, power switches and light bands all still work. Half-size lightmaps take 16 MB of GPU memory instead of 64. The preset can change during play: the renderer switches at once and its textures follow when they arrive.
+
+A new effect in `src/shader.ts` does not reach low by itself. Add it to `src/lowShader.ts` only if the game cannot be read without it.
 
 Resolution is a share of the screen's real pixels, per side: 25, 50, 75 or 100%. Half the resolution is a quarter of the pixels, so this is the setting with the largest effect on speed. A phone with a very dense screen can still look sharp at 50%.
 
-Touch devices start on Low, at the lowest resolution that is still readable (25% on a 3x screen). Others start on High, at up to 2 pixels per CSS pixel. Still to do for mobile: smaller lightmaps (about 64 MB of GPU memory in every preset).
+Touch devices start on Low, at the lowest resolution that is still readable (25% on a 3x screen). Others start on Max, at up to 2 pixels per CSS pixel.
 
 ## Naming
 

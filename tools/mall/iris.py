@@ -103,7 +103,7 @@ def front(f, W):
     """Seen from the atrium: a wall of glass under a white band."""
     m = W / 2; a, b = m - DOOR, m + DOOR
     for x0, x1 in ((0, .25), (W - .25, W)): f.box((x0, -.2, 0), (x1, .02, GLASS_H), W1, '-z+z+y'); f.solid((x0, -.2, 0), (x1, .1, GLASS_H), True)
-    f.box((0, -.4, GLASS_H), (W, 0, CEIL), W2, '+y+z'); f.face('z', GLASS_H - .003, -1, (.3, W - .3), (-.36, -.3), PURE, 'e'); f.solid((0, -.4, GLASS_H), (W, .1, 6.4), True); f.decal('iris_logo', (m, -.4, 5.66), (1, 0, 0), (0, 0, 1), 2.3, None, 2 if OUTBREAK else 0, .02, (1, 1, 1) if OUTBREAK else (.1, .12, .17))      # white and lit in the dark, dark on white by day
+    f.box((0, -.4, GLASS_H), (W, 0, CEIL), W2, '+y+z'); f.face('z', GLASS_H - .012, -1, (.3, W - .3), (-.36, -.3), PURE, 'e'); f.solid((0, -.4, GLASS_H), (W, .1, 6.4), True); f.decal('iris_logo', (m, -.4, 5.66), (1, 0, 0), (0, 0, 1), 2.3, None, 2 if OUTBREAK else 0, .02, (1, 1, 1) if OUTBREAK else (.1, .12, .17))      # white and lit in the dark, dark on white by day
     glass = lambda x0, x1, z0, z1: f.face('y', 0, -1, (x0, x1), (z0, z1), (1, 1, 1, 0), 'g')
     for x0, x1 in ((.25, a), (b, W - .25)):
         n = 5; w = (x1 - x0) / n; f.box((x0, -.05, 0), (x1, .05, .08), SILVER, '-z-x+x'); f.solid((x0, -.08, 0), (x1, .08, GLASS_H))

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LAYER_GLOW, LAYERS, makeGlassMaterial, makeMapMaterial, type Shared } from './shader';
+import { makeLowMaterials } from './lowShader';
 import type { Cell, MallData, MallState } from './types';
 
 const UNIT = 1 / 500; // positions are stored as 2 mm steps
@@ -14,11 +15,12 @@ function pixels(b: ImageBitmap): Uint8ClampedArray {
   g.drawImage(b, 0, 0);
   return g.getImageData(0, 0, b.width, b.height).data;
 }
+type Kind = 'map' | 'decal' | 'glass';
 const idle = () => new Promise((r) => setTimeout(r));
 
 export class World {
   readonly group = new THREE.Group();
-  readonly shared: Shared = { uTiles: { value: null }, uLight: { value: null }, uDecals: { value: null }, uCells: { value: null }, uLighter: { value: new THREE.Vector4() }, uTime: { value: 0 }, uEmergency: { value: 0 }, uLamps: { value: 1.5 } };
+  readonly shared: Shared = { uTiles: { value: null }, uLight: { value: null }, uDecals: { value: null }, uCells: { value: null }, uLighter: { value: new THREE.Vector4() }, uAim: { value: new THREE.Vector3(0, 0, -1) }, uTime: { value: 0 }, uEmergency: { value: 0 }, uLamps: { value: 1.5 } };
   private meshes: THREE.Mesh[][] = [];
   private cellData: Uint8Array;
   private cellTex: THREE.DataTexture;
@@ -28,6 +30,9 @@ export class World {
   private failing = new Set<number>();
   current = -1;
   byName = new Map<string, number>();
+
+  private mats!: Record<'full' | 'lite', Record<Kind, THREE.Material>>;
+  private lite = false; private loading = 0;
 
   private constructor(readonly data: MallData) {
     const n = data.cells.length;
@@ -48,7 +53,7 @@ export class World {
 
   private power(i: number) { this.lamp[i] = this.want[i] = 1; this.cellData[i * 4] = 255; }
 
-  static async load(base: string, state: MallState, progress: (f: number) => void): Promise<World> {
+  static async load(base: string, state: MallState, lite: boolean, progress: (f: number) => void): Promise<World> {
     let done = 0;
     const step = <T,>(p: Promise<T>) => p.then((v) => { progress(++done / 8); return v; });
     const bin = async () => {
@@ -59,31 +64,55 @@ export class World {
       if (raw[0] !== 0x1f || raw[1] !== 0x8b) return raw.buffer;
       return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     };
-    const [data, buf, tiles, decals, ...lights] = await Promise.all([
-      step(fetch(`${base}/${state}/mall.json`).then((r) => r.json() as Promise<MallData>)), step(bin()), step(image(`${base}/tiles.webp`)), step(image(`${base}/decals.webp`)),
-      ...[1, 2, 3, 4].map((i) => step(image(`${base}/${state}/light_p${i}.webp`))),
+    const [data, buf, ...images] = await Promise.all([
+      step(fetch(`${base}/${state}/mall.json`).then((r) => r.json() as Promise<MallData>)), step(bin()), ...World.files(base, state, lite).map((f) => step(image(f))),
     ]);
     const w = new World(data);
-    w.textures(tiles, decals);
-    await w.lightmaps(lights);
+    w.base = base;
+    await w.useImages(images);
     w.geometry(buf);
+    w.setMaterials(lite);
     return w;
+  }
+
+  private base = '';
+  private static files(base: string, state: MallState, lite: boolean) {
+    const end = lite ? '_low.webp' : '.webp';
+    return [`${base}/tiles${end}`, `${base}/decals${end}`, ...[1, 2, 3, 4].map((i) => `${base}/${state}/light_p${i}${end}`)];
+  }
+  private async useImages([tiles, decals, ...lights]: ImageBitmap[]) {
+    const s = this.shared, old = [s.uTiles.value, s.uDecals.value, s.uLight.value], light = await this.lightmaps(lights);
+    this.textures(tiles, decals); s.uLight.value = light;
+    old.forEach((t) => t?.dispose()); [tiles, ...lights].forEach((b) => b.close());
+  }
+  private setMaterials(lite: boolean) {
+    this.lite = lite;
+    const set = this.mats[lite ? 'lite' : 'full'];
+    for (const l of this.meshes) for (const m of l) { m.material = set[m.userData.kind as Kind]; m.receiveShadow = !lite && m.userData.kind !== 'glass'; }
+  }
+  /** Switches renderer at once; the textures that go with it follow when they arrive. */
+  async setLite(lite: boolean) {
+    if (lite === this.lite) return;
+    this.setMaterials(lite);
+    const turn = ++this.loading, images = await Promise.all(World.files(this.base, this.data.state, lite).map(image));
+    if (turn === this.loading) await this.useImages(images);
   }
 
   private textures(tiles: ImageBitmap, decals: ImageBitmap) {
     const s = tiles.width, t = new THREE.DataArrayTexture(new Uint8Array(pixels(tiles).buffer), s, s, LAYERS);
-    t.colorSpace = THREE.SRGBColorSpace;
+    const lite = s < 512; t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+    t.generateMipmaps = true; t.anisotropy = lite ? 1 : 4; if (lite) t.colorSpace = THREE.NoColorSpace; // low works in gamma space
+    t.needsUpdate = true;
     this.shared.uTiles.value = t;
     const d = new THREE.Texture(decals);
-    d.colorSpace = THREE.SRGBColorSpace; d.flipY = false; d.premultiplyAlpha = false; d.anisotropy = 4; d.needsUpdate = true;
+    d.colorSpace = lite ? THREE.NoColorSpace : THREE.SRGBColorSpace; d.flipY = false; d.premultiplyAlpha = false; d.anisotropy = lite ? 1 : 4; d.needsUpdate = true;
     this.shared.uDecals.value = d;
   }
 
   private async lightmaps(im: ImageBitmap[]) {
-    const n = this.data.lightmap, out = new Uint8Array(n * n * 4 * 4);
+    const n = im[0].width, out = new Uint8Array(n * n * 4 * 4);
     for (let k = 0; k < 4; k++) {
       const p = pixels(im[k]), o = k * n * n * 4, band = n * n * 4;
       for (let i = 0; i < band; i += 4) { out[o + i] = p[i]; out[o + i + 1] = p[band + i]; out[o + i + 2] = p[2 * band + i]; out[o + i + 3] = p[3 * band + i]; }
@@ -91,8 +120,8 @@ export class World {
     }
     const t = new THREE.DataArrayTexture(out, n, n, 4);
     t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
-    t.onUpdate = () => { (t.image as { data: Uint8Array | null }).data = null; }; // the GPU has it: free 64 MB
-    this.shared.uLight.value = t;
+    t.onUpdate = () => { (t.image as { data: Uint8Array | null }).data = null; }; // the GPU has it: free up to 64 MB
+    return t;
   }
 
   private geometry(buf: ArrayBuffer) {
@@ -112,23 +141,23 @@ export class World {
     for (let q = 0, i = 0; q < n; q += 4) { index[i++] = q; index[i++] = q + 1; index[i++] = q + 2; index[i++] = q; index[i++] = q + 2; index[i++] = q + 3; }
     const A = { position: new THREE.BufferAttribute(pos, 4), normal: new THREE.BufferAttribute(nor, 4, true), aInfo: new THREE.BufferAttribute(info, 2), aLm: new THREE.BufferAttribute(lm, 2, true), aUv: new THREE.BufferAttribute(uv, 2, true), aCol: new THREE.BufferAttribute(col, 4, true) };
     const ix = new THREE.BufferAttribute(index, 1);
-    const mats = { map: makeMapMaterial(this.shared, false), decal: makeMapMaterial(this.shared, true), glass: makeGlassMaterial(this.shared) };
+    this.mats = { full: { map: makeMapMaterial(this.shared, false), decal: makeMapMaterial(this.shared, true), glass: makeGlassMaterial(this.shared) }, lite: makeLowMaterials(this.shared) };
     this.data.cells.forEach((c, id) => {
       const list: THREE.Mesh[] = [], b = c.box;
       const grow = c.zone === 'shop' ? 0.6 : 0.9, mid = new THREE.Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
       const sphere = new THREE.Sphere(mid.clone().divideScalar(UNIT), (Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2 + grow) / UNIT);
-      const add = (first: number, quads: number, mat: THREE.Material, order: number, cast: boolean) => {
+      const add = (first: number, quads: number, kind: Kind, order: number, cast: boolean) => {
         const g = new THREE.BufferGeometry();
         for (const [k, a] of Object.entries(A)) g.setAttribute(k, a);
         g.setIndex(ix); g.setDrawRange((first / 4) * 6, quads * 6); g.boundingSphere = sphere;
-        const m = new THREE.Mesh(g, mat);
-        m.scale.setScalar(UNIT); m.updateMatrix(); m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; m.receiveShadow = order < 2; m.castShadow = cast; m.userData.cast = cast;
+        const m = new THREE.Mesh(g, this.mats.full[kind]);
+        m.scale.setScalar(UNIT); m.updateMatrix(); m.matrixAutoUpdate = false; m.renderOrder = order; m.visible = false; m.castShadow = cast; m.userData.cast = cast; m.userData.kind = kind;
         list.push(m); this.group.add(m);
       };
       const { m, e, d, g } = c.parts;
-      if (m) add(m[0], m[1] + (e?.[1] ?? 0), mats.map, 0, true); // emissive quads follow the map quads
-      if (d) add(d[0], d[1], mats.decal, 1, false);
-      if (g) add(g[0], g[1], mats.glass, 2, false);
+      if (m) add(m[0], m[1] + (e?.[1] ?? 0), 'map', 0, true); // emissive quads follow the map quads
+      if (d) add(d[0], d[1], 'decal', 1, false);
+      if (g) add(g[0], g[1], 'glass', 2, false);
       this.meshes.push(list);
     });
   }

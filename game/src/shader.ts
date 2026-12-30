@@ -10,6 +10,8 @@ export interface Shared {
   uDecals: { value: THREE.Texture | null };
   uCells: { value: THREE.Texture | null };
   uLighter: { value: THREE.Vector4 };
+  /** where the flame points; only the low preset reads it */
+  uAim: { value: THREE.Vector3 };
   uTime: { value: number };
   /** battery lights: 0 while the building has power */
   uEmergency: { value: number };

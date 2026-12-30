@@ -45,7 +45,7 @@ def sale_bin(f, tipped=False):
     if tipped:
         g = Lay(f, .4); [g.box(a, b, c) for a, b in (((-.6, -.4, 0), (.6, -.36, .8)), ((-.6, .36, 0), (.6, .4, .8)), ((-.6, -.36, 0), (-.56, .36, .8)), ((.56, -.36, 0), (.6, .36, .8)), ((-.56, -.36, .05), (.56, .36, .1)))]; g.solid((-.6, -.4, 0), (.6, .4, .8)); [cloth_pile(f.sub(crnd.uniform(-.6, .6), -1.1 - i * .25), 2) for i in range(4)]; return
     f.box((-.6, -.4, 0), (.6, .4, .8), c, '-z+z'); f.face('z', .66, 1, (-.6, .6), (-.4, .4), dim(c, .5)); f.solid((-.6, -.4, 0), (.6, .4, .85)); [f.sign('sale_sticker', (0, s * .4, .42), n, .56) for s, n in ((-1, '-y'), (1, '+y'))]
-    for x in (-.35, 0, .35): f.quad([(x - .22, -.34, .67), (x + .22, -.34, .67), (x + .12, .02, .86), (x - .12, .02, .86)], crnd.choice(CLOTH)); f.quad([(x - .12, .02, .86), (x + .12, .02, .86), (x + .22, .34, .67), (x - .22, .34, .67)], crnd.choice(CLOTH))
+    for x, u in ((-.35, 0), (0, .012), (.35, 0)): f.quad([(x - .22, -.34, .67 + u), (x + .22, -.34, .67 + u), (x + .12, .02, .86 + u), (x - .12, .02, .86 + u)], crnd.choice(CLOTH)); f.quad([(x - .12, .02, .86 + u), (x + .12, .02, .86 + u), (x + .22, .34, .67 + u), (x - .22, .34, .67 + u)], crnd.choice(CLOTH))
 def post(f, down=False):
     g = Lay(f, .16) if down else f; g.cyl(0, 0, 0, .03, .16, GRAPH, 6); g.cyl(0, 0, .03, .95, .025, STEEL, 5); g.cyl(0, 0, .95, 1.0, .04, RED, 5)
 def queue(f, n=4, broken=False):

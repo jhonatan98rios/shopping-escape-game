@@ -2,16 +2,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine, Hud } from './engine';
 import type { MallState } from './types';
-import { loadQuality, loadResolution, RESOLUTIONS, saveQuality, saveResolution, type Quality, type Resolution } from './quality';
+import { PRESETS, loadQuality, loadResolution, RESOLUTIONS, saveQuality, saveResolution, type Quality, type Resolution } from './quality';
 
-const LEVELS: [Quality, string][] = [['low', 'Baixo'], ['medium', 'Médio'], ['high', 'Alto']];
+const LEVELS: [Quality, string][] = [['low', 'Baixo'], ['medium', 'Médio'], ['high', 'Alto'], ['max', 'Máximo']];
 const STATES: [MallState, string][] = [['outbreak', 'Surto'], ['before', 'Antes do surto']];
 const CONTROLS: [string, string][] = [['W A S D', 'andar'], ['Shift', 'correr'], ['C', 'agachar'], ['F', 'isqueiro'], ['E', 'interagir'], ['Esc', 'pausar']];
 const TOUCH_CONTROLS: [string, string][] = [['Polegar esquerdo', 'andar'], ['Empurrar até o fim', 'correr'], ['Polegar direito', 'olhar']];
 
 export default function Game() {
   const canvas = useRef<HTMLCanvasElement>(null), engine = useRef<Engine | null>(null);
-  const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('high'), [state, setState] = useState<MallState>('outbreak');
+  const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('max'), [state, setState] = useState<MallState>('outbreak');
   const [error, setError] = useState<string | null>(null), [hud, setHud] = useState<Hud>({ prompt: null, area: null, stats: null, crouch: false, lighter: false });
   const [touch, setTouch] = useState(false), [resolution, setResolution] = useState<Resolution>(1);
 
@@ -21,9 +21,9 @@ export default function Game() {
       const st: MallState = new URLSearchParams(location.search).get('map') === 'before' ? 'before' : 'outbreak';
       setState(st); setTouch(matchMedia('(pointer: coarse)').matches);
       const [{ World }, { Engine }] = await Promise.all([import('./world'), import('./engine')]);
-      const world = await World.load('/map', st, (f) => !dead && setProgress(f));
-      if (dead) return;
       const q = loadQuality(), res = loadResolution(); setQuality(q); setResolution(res);
+      const world = await World.load('/map', st, PRESETS[q].lite, (f) => !dead && setProgress(f));
+      if (dead) return;
       const e = new Engine(canvas.current!, world, setHud, (p) => { setPlaying(p); if (p) setStarted(true); }, q, res);
       engine.current = e;
       if (process.env.NODE_ENV !== 'production' || location.search.includes('debug')) (window as unknown as { mall: Engine }).mall = e;
@@ -42,8 +42,8 @@ export default function Game() {
   return (
     <main className={touch ? 'touch' : ''}>
       <canvas ref={canvas} />
-      <div className="vignette" />
-      <div className="grain" />
+      {/* full-screen layers cost weak phones a lot */}
+      {!PRESETS[quality].lite && <><div className="vignette" /><div className="grain" /></>}
       {playing && <div className="dot" />}
       {playing && touch && (
         <>

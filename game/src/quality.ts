@@ -1,6 +1,8 @@
-export type Quality = 'low' | 'medium' | 'high';
+export type Quality = 'low' | 'medium' | 'high' | 'max';
 
 export interface Preset {
+  /** the light renderer in lowShader.ts and half-size textures; nothing below applies */
+  lite: boolean;
   msaa: number;
   shadow: number;
   outline: boolean;
@@ -9,16 +11,17 @@ export interface Preset {
 }
 
 export const PRESETS: Record<Quality, Preset> = {
-  low: { msaa: 0, shadow: 512, outline: false, air: false },
-  medium: { msaa: 2, shadow: 1024, outline: true, air: true },
-  high: { msaa: 4, shadow: 2048, outline: true, air: true },
+  low: { lite: true, msaa: 0, shadow: 0, outline: false, air: false },
+  medium: { lite: false, msaa: 0, shadow: 512, outline: false, air: false },
+  high: { lite: false, msaa: 2, shadow: 1024, outline: true, air: true },
+  max: { lite: false, msaa: 4, shadow: 2048, outline: true, air: true },
 };
 
-const KEY = 'aurora.quality';
+const KEY = 'aurora.graphics';
 
 export function loadQuality(): Quality {
   try { const q = localStorage.getItem(KEY); if (q && q in PRESETS) return q as Quality; } catch { /* storage blocked */ }
-  return matchMedia('(pointer: coarse)').matches ? 'low' : 'high';
+  return matchMedia('(pointer: coarse)').matches ? 'low' : 'max';
 }
 export function saveQuality(q: Quality) { try { localStorage.setItem(KEY, q); } catch { /* storage blocked */ } }
 
