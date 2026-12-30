@@ -53,6 +53,13 @@ def stand(f, col=W1, glow=CYAN):
 def glasses(f, col=DARK, s=1.0, lens=(.55, .85, .95, PLAIN)):
     f.box((-.07 * s, 0, .036 * s), (.07 * s, .007 * s, .048 * s), col)
     for x in (-1, 1): a, b = sorted((x * .009 * s, x * .064 * s)); q = [(b, .004, 0), (a, .004, 0), (a, .004, .04 * s), (b, .004, .04 * s)]; f.quad(q, lens); f.quad(q[::-1], dim(lens, .6)); a, b = sorted((x * .064 * s, x * .07 * s)); f.box((a, -.13 * s, .036 * s), (b, 0, .045 * s), col, '+y')
+def visor(f, s=1.0, glow=CYAN, col=W1):
+    """Pocket-size glasses in one piece: a curved band of light with two thin arms."""
+    n = 8; P = lambda r, i, z: (r * s * math.sin(math.radians(-62 + 124 * i / n)), (r * math.cos(math.radians(-62 + 124 * i / n)) - .08) * s, z * s)
+    for i in range(n):
+        for r, z0, z1, c, m in ((.08, 0, .038, DARK, 'm'), (.081, .013, .026, glow, 'e'), (.082, .038, .045, col, 'm')): f.quad([P(r, i + 1, z0), P(r, i, z0), P(r, i, z1), P(r, i + 1, z1)], c, m)
+        f.quad([P(.076, i, 0), P(.076, i + 1, 0), P(.076, i + 1, .045), P(.076, i, .045)], col); f.quad([P(.082, i, .045), P(.076, i, .045), P(.076, i + 1, .045), P(.082, i + 1, .045)][::-1], col); f.quad([P(.08, i, 0), P(.076, i, 0), P(.076, i + 1, 0), P(.08, i + 1, 0)], DARK)
+    for x in (-1, 1): a, b = sorted((x * .067 * s, x * .073 * s)); f.box((a, -.165 * s, .02 * s), (b, -.04 * s, .036 * s), col)
 def pad(f, glow=CYAN):
     """Hand controller: grip and tracking ring."""
     f.box((-.016, -.05, 0), (.016, .06, .03), W1, '-z'); flat_ring(f, 0, .085, .035, .046, .008, .02, 8, DARK)
@@ -89,11 +96,11 @@ def pod(f, glow):
         f.quad([(b[0], 0, b[1]), (b[0], d, b[1]), (a[0], d, a[1]), (a[0], 0, a[1])], W1); f.quad([(e[0], d, e[1]), (e[0], .05, e[1]), (c[0], .05, c[1]), (c[0], d, c[1])], S('39404e')); f.quad([(a[0], d, a[1]), (b[0], d, b[1]), (e[0], d, e[1]), (c[0], d, c[1])], glow, 'e')
     f.face('y', .05, 1, (-w + t, w - t), (0, 1.6), S('39404e')); f.quad([(w - t, .05, 1.58), (-w + t, .05, 1.58), (-w * .62 + .04, .05, 2.11), (w * .62 - .04, .05, 2.11)], S('39404e')); f.sign('iris_ui_2', (0, .06, 1.5), '+y', .9, None, 2)
     f.box((-w + t, .05, 0), (w - t, .5, .42), W2, '-z-y-x+x', sol=True); [f.solid(a, b) for a, b in (((-w, 0, 0), (-w + t, d, 2.2)), ((w - t, 0, 0), (w, d, 2.2)), ((-w, 0, 0), (w, .05, 2.2)), ((-w, 0, 2.1), (w, d, 2.2)))]; markers.append(('hiding', f.P((0, 1.05, 0)))); battery(f, 0, 1.1, 2.05, .7, .7, .22)
-def treadmill(f, glow):
-    """Omnidirectional running deck with a waist ring, headset hanging from the ceiling."""
-    lathe(f, 0, 0, 0, ((1.12, 0), (1.05, .14), (.96, .16)), W1, 14); f.cyl(0, 0, .16, .165, .9, DARK, 14); flat_ring(f, 0, 0, .9, .95, .15, .175, 14, glow, 'e'); flat_ring(f, 0, 0, .5, .58, .98, 1.06, 12, W1, 'm', glow)
-    for a in (30, 150, 270): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); f.sub(c * .78, s * .78, 0, a).box((-.05, -.04, .15), (.05, .04, 1.02), SILVER, '-z'); f.sub(c * .67, s * .67, 0, a).box((-.12, -.04, .98), (.12, .04, 1.05), SILVER)
-    f.box((-.05, -.05, 2.25), (.05, .05, IN_H), W1, '+z'); f.box((-.02, -.02, 1.86), (.02, .02, 2.25), DARK, '-z+z'); headset(f.sub(0, 0), 1.76, W1, glow); f.solid((-1.0, -1.0, 0), (1.0, 1.0, 1.1)); f.floor('iris_floor', (0, 0, 0), 3.3); battery(f, 0, 0, 2.2, .8, .8, .45)
+def demo(f, glow):
+    """Try-it spot: wireless glasses floating over a slim pedestal, inside a circle of light. Nothing is tethered: the products are portable."""
+    lathe(f, 0, 0, 0, ((.4, 0), (.36, .05), (.13, .22), (.1, .6), (.24, .9), (.28, .95)), W1, 14); f.cyl(0, 0, .95, .955, .21, DARK, 14); flat_ring(f, 0, 0, .215, .245, .945, .965, 14, glow, 'e'); flat_ring(f, 0, 0, .4, .43, 0, .03, 14, glow, 'e')
+    flat_ring(f, 0, 0, .37, .39, 1.26, 1.275, 18, glow, 'e'); visor(f.sub(0, .06, 1.36), 2.4, glow); holo(f, 'iris_ui_1', 0, -.1, 1.98, .85)
+    f.solid((-.3, -.3, 0), (.3, .3, 1.5)); f.floor('iris_floor', (0, 0, 0), 2.6); battery(f, 0, 0, 2.3, .8, .8, .45)
 def tree(f):
     f.box((-.6, -.6, 0), (.6, .6, .45), W1, '-z'); f.box((-.68, -.68, .4), (.68, .68, .46), S('cfa678', WOOD)); f.box((-.4, -.4, .46), (.4, .4, .47), S('3a2c22'), '-z'); f.solid((-.68, -.68, 0), (.68, .68, .46)); f.solid((-.2, -.2, .46), (.2, .2, 2.4)); f.cyl(0, 0, .46, 2.5, .07, WOODC, 6, .045, False)
     for x, y, z, r, c in ((0, 0, 2.2, .78, LEAF), (.42, .2, 1.95, .5, dim(LEAF, .85)), (-.4, -.22, 2.0, .54, dim(LEAF, 1.12)), (.05, -.1, 3.05, .55, dim(LEAF, 1.12))): lathe(f, x, y, z, [(r * a, r * b) for a, b in ((.5, 0), (1, .4), (.92, .9), (.45, 1.3))], c, 7)
@@ -135,7 +142,7 @@ def fill(f, W):
         for x in (-5.5, -2.7, 2.7, 5.5): long_table(f.sub(m + x, y), k, OUTBREAK); k += 1
     for i, (x, y) in enumerate(((-2.7, 3.2), (5.5, 3.2), (-5.5, 9.0), (2.7, 9.0))): holo(f, ('iris_ui_0', 'iris_ui_1', 'iris_globe', 'iris_ui_2')[i], m + x, y, 1.75, (.8, .8, .62, .8)[i])
     for x in (m - 8.6, m + 8.6): [tree(f.sub(x, y)) for y in (3.2, 9.0)]
-    treadmill(f.sub(4.6, 3.0), CYAN); treadmill(f.sub(4.9, 9.2), AMBER); wall_rack(f.sub(.15, 4.7, 0, 270), 3.4, 0)
+    demo(f.sub(4.6, 3.0, 0, 270), CYAN); demo(f.sub(4.9, 9.2, 0, 270), AMBER); wall_rack(f.sub(.15, 4.7, 0, 270), 3.4, 0)
     for y, g in ((8.2, CYAN), (10.3, VIOLET)): pod(f.sub(.17, y, 0, 270), g)
     g = f.sub(W - .15, 0, 0, 90); wall_rack(g.sub(1.3, 0), 3.4, 1); wall_rack(g.sub(7.4, 0), 4.0, 2)
     for i, (x, y) in enumerate(((3.0, 2.2), (3.0, 4.2), (5.2, 3.2), (3.0, 8.2), (3.0, 10.2), (5.2, 9.2))): case(f.sub(W - x, y, 0, 180), (CYAN, AMBER, VIOLET)[i % 3], (W1, DARK, S('d9502e'), S('2f5fa8'), W1, DARK)[i], OUTBREAK and i in (1, 5))

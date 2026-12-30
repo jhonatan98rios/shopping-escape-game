@@ -15,6 +15,7 @@ Items, combat and health are notes only: none of it is implemented yet.
 - The player looks around freely but cannot walk or attack.
 - It lasts a few minutes. Its only job is to set the mood.
 - The shop is **íris** (working name), in the game already: Apple-style, all white, the largest in the mall, top floor. It sells virtual and augmented reality.
+- íris is super high-tech and futuristic, not a realistic VR shop. Its glasses are **portable**: no cables, ceiling arms, running decks or waist rings.
 - Characters are on hold: the user is still deciding. Do not add any.
 
 ## Items and combat (decided, not in the game yet)
