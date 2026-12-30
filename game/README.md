@@ -20,6 +20,16 @@ bun run build && bun run start
 | E | shop light switch, storey breaker |
 | F3 | frame rate, draw calls, cell and position; then L switches every lamp |
 
+On a touch screen (`src/touch.ts`):
+
+| Finger | Action |
+| --- | --- |
+| Left thumb, anywhere on the left | walk; the further from where it landed, the faster. Push well past the ring to run |
+| Right thumb, anywhere else | look |
+| Buttons | lighter, crouch, pause, and the shop light or breaker when one is in reach |
+
+The tap that starts the game picks the controls, so a laptop with a touch screen gets either. Android goes full screen and sideways; iPhones do not let a page do that, so there it plays inside the browser, upright or sideways.
+
 In development, or with `?debug`, the engine is available as `window.mall`.
 
 ## Two states of the same mall
@@ -72,7 +82,7 @@ Chosen in the menu and remembered by the browser. Values are in `src/quality.ts`
 | Medium | 100%, no high-density pixels | 2x | 1024 | yes | yes |
 | High | 100%, up to 2x density | 4x | 2048 | yes | yes |
 
-Touch devices start on Low. Still to do for mobile: touch controls and smaller lightmaps (about 64 MB of GPU memory in every preset).
+Touch devices start on Low. Still to do for mobile: smaller lightmaps (about 64 MB of GPU memory in every preset).
 
 ## Naming
 

@@ -6,10 +6,11 @@ import { Sound } from './audio';
 import { makeHand } from './hand';
 import { Post } from './post';
 import { Air } from './air';
+import { TouchControls } from './touch';
 import { PRESETS, type Quality } from './quality';
 import type { Interact } from './types';
 
-export interface Hud { prompt: string | null; area: { title: string; sub: string; id: number } | null; stats: string | null }
+export interface Hud { prompt: string | null; area: { title: string; sub: string; id: number } | null; stats: string | null; crouch: boolean; lighter: boolean }
 
 const REACH = 1.9;
 const ROOMS: Record<string, string> = { safe: 'Sala segura', storage: 'Depósito', restroom: 'Banheiro', power: 'Quadro de energia' };
@@ -34,7 +35,7 @@ export class Engine {
   private sway = new THREE.Vector2();
   private time = 0; private last = 0; private raf = 0; private frames = 0; private fpsT = 0; private fps = 0;
   private target: Interact | null = null;
-  private hud: Hud = { prompt: null, area: null, stats: null };
+  private hud: Hud = { prompt: null, area: null, stats: null, crouch: false, lighter: false };
   private showStats = false;
   private sound = new Sound();
   private glows: THREE.Points;
@@ -43,7 +44,10 @@ export class Engine {
   private off: (() => void)[] = [];
   playing = false;
   private everLocked = false; private dragLook = false;
-  sensitivity = 0.0021;
+  sensitivity = 0.0021; touchSensitivity = 0.0052;
+  private touch: TouchControls;
+  /** playing with fingers: no pointer capture, on-screen controls */
+  touching = false;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly world: World, private onHud: (h: Hud) => void, private onPlaying: (p: boolean) => void, private quality: Quality) {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }));
@@ -61,6 +65,7 @@ export class Engine {
     this.handScene.add(this.hand.group, this.handLight, this.handFill);
     this.glows = this.makeGlows(); this.scene.add(this.glows);
     this.air = new Air(world.shared, world.data); this.scene.add(this.air.group);
+    this.touch = new TouchControls(canvas, canvas.parentElement!, () => this.playing, (dx, dy) => this.look(dx, dy, this.touchSensitivity));
     this.listen(); this.setQuality(quality);
   }
 
@@ -85,7 +90,7 @@ export class Engine {
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
       this.keys.add(e.code);
       if (e.repeat) return;
-      if (e.code === 'KeyC') this.crouch = !this.crouch;
+      if (e.code === 'KeyC') this.toggleCrouch();
       if (e.code === 'KeyF') this.toggleLighter();
       if (e.code === 'KeyE') this.interact();
       if (e.code === 'KeyL' && this.showStats) this.world.data.cells.forEach((c, i) => this.world.setLamp(i, !this.world.isLit(c.name)));
@@ -95,22 +100,40 @@ export class Engine {
       if (!this.playing || (document.pointerLockElement !== this.canvas && !(this.dragLook && e.buttons))) return;
       // some browsers report one huge jump after the pointer is captured
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
-      this.player.look(e.movementX, e.movementY, this.sensitivity);
-      this.sway.x = THREE.MathUtils.clamp(this.sway.x - e.movementX * 0.00012, -0.03, 0.03);
-      this.sway.y = THREE.MathUtils.clamp(this.sway.y + e.movementY * 0.00012, -0.025, 0.025);
+      this.look(e.movementX, e.movementY, this.sensitivity);
     });
     const lock = () => { const on = document.pointerLockElement === this.canvas; if (on) { this.everLocked = true; this.dragLook = false; } this.setPlaying(on); };
+    // leaving the app or the full screen (the back gesture) pauses, as Esc does on a keyboard
+    on(document, 'visibilitychange' as 'blur', () => { if (document.hidden && this.touching) this.setPlaying(false); });
+    on(document, 'fullscreenchange' as 'blur', () => { if (!document.fullscreenElement && this.touching) this.setPlaying(false); });
     document.addEventListener('pointerlockchange', lock); this.off.push(() => document.removeEventListener('pointerlockchange', lock));
   }
 
-  async play() {
+  private look(dx: number, dy: number, sens: number) {
+    this.player.look(dx, dy, sens);
+    const k = sens * 0.057;
+    this.sway.x = THREE.MathUtils.clamp(this.sway.x - dx * k, -0.03, 0.03);
+    this.sway.y = THREE.MathUtils.clamp(this.sway.y + dy * k, -0.025, 0.025);
+  }
+
+  async play(touch = false) {
     this.sound.start();
+    this.touching = touch;
+    if (touch) { this.setPlaying(true); void this.fillScreen(); return; }
     try { await this.canvas.requestPointerLock(); } catch { /* handled below */ }
     // Browsers refuse the lock for about a second after Esc: the menu just stays open. A page that never got it
     // (embedded views) plays with drag-to-look instead.
     if (!this.everLocked) setTimeout(() => { if (!this.everLocked && !this.playing) { this.dragLook = true; this.setPlaying(true); } }, 300);
   }
-  setPlaying(p: boolean) { if (p === this.playing) return; this.playing = p; this.keys.clear(); if (!p) this.sound.suspend(); this.onPlaying(p); }
+  /** Full screen, on its side. iPhones allow neither from a page, so failing is fine. */
+  private async fillScreen() {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      await (screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock('landscape');
+    } catch { /* plays in the page instead */ }
+  }
+  setPlaying(p: boolean) { if (p === this.playing) return; this.playing = p; this.keys.clear(); this.touch.reset(); if (!p) this.sound.suspend(); this.onPlaying(p); }
+  toggleCrouch() { this.crouch = !this.crouch; }
   toggleLighter() { this.flameWant = this.flameWant ? 0 : 1; this.sound.lighter(this.flameWant > 0); }
 
   setQuality(q: Quality) {
@@ -126,6 +149,9 @@ export class Engine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, s.maxRatio) * s.scale);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = this.handCam.aspect = w / h;
+    // held upright, a phone would see a narrow slit: open the view until it is about 50 degrees across
+    this.camera.fov = Math.min(92, Math.max(72, 2 * THREE.MathUtils.radToDeg(Math.atan(0.466 / this.camera.aspect))));
+    this.handCam.fov = this.camera.aspect < 1 ? 68 : 50;
     this.camera.updateProjectionMatrix(); this.handCam.updateProjectionMatrix();
     const b = this.renderer.getDrawingBufferSize(new THREE.Vector2());
     this.post.setup(b.x, b.y, s); this.air.setHeight(b.y);
@@ -133,7 +159,7 @@ export class Engine {
 
   private down(...k: string[]) { return k.some((c) => this.keys.has(c)) ? 1 : 0; }
 
-  private interact() {
+  interact() {
     if (!this.target) return;
     this.sound.toggle(this.target.kind === 'power');
     this.world.toggle(this.target.target);
@@ -173,7 +199,8 @@ export class Engine {
   step(dt: number) {
     this.time += dt;
     const p = this.player, w = this.world;
-    if (this.playing) p.update(dt, { forward: this.down('KeyW', 'ArrowUp') - this.down('KeyS', 'ArrowDown'), right: this.down('KeyD', 'ArrowRight') - this.down('KeyA', 'ArrowLeft'), run: this.down('ShiftLeft', 'ShiftRight') > 0, crouch: this.crouch });
+    const s = this.touch.stick;
+    if (this.playing) p.update(dt, { forward: this.down('KeyW', 'ArrowUp') - this.down('KeyS', 'ArrowDown') + s.forward, right: this.down('KeyD', 'ArrowRight') - this.down('KeyA', 'ArrowLeft') + s.right, run: s.run || this.down('ShiftLeft', 'ShiftRight') > 0, crouch: this.crouch });
     const t = this.time, pace = Math.min(1, p.speed / 2.7), ph = p.travel * 3.3, bob = pace * (p.running ? 0.03 : 0.016);
     this.camera.position.set(p.x + Math.cos(p.yaw) * Math.cos(ph) * bob * 0.5, p.eyeY + Math.sin(ph * 2) * bob, p.z - Math.sin(p.yaw) * Math.cos(ph) * bob * 0.5);
     this.camera.rotation.set(p.pitch + Math.sin(t * 1.3) * 0.0025, p.yaw, 0);
@@ -193,7 +220,7 @@ export class Engine {
     // hand
     this.sway.multiplyScalar(Math.exp(-dt * 7));
     const g = this.hand.group, drop = (1 - this.flame) * 0.16 + (p.running ? 0.025 : 0);
-    g.scale.setScalar(0.78); g.position.set(-0.175 + this.sway.x + Math.cos(ph) * pace * 0.006, -0.092 + this.sway.y - Math.abs(Math.sin(ph)) * pace * 0.007 - drop + Math.sin(t * 1.3) * 0.0015, -0.36);
+    g.scale.setScalar(0.78); g.position.set((this.camera.aspect < 1 ? -0.13 * this.camera.aspect : -0.175) + this.sway.x + Math.cos(ph) * pace * 0.006, -0.092 + this.sway.y - Math.abs(Math.sin(ph)) * pace * 0.007 - drop + Math.sin(t * 1.3) * 0.0015, -0.36);
     g.rotation.set(0, 0.12, -0.03 + this.sway.x);
     this.hand.flame.scale.set(0.9 + Math.sin(t * 17) * 0.08, this.flame * flick * (1 + Math.sin(t * 13) * 0.08), 1); this.hand.flame.rotation.z = -this.sway.x * 12 + Math.sin(t * 6) * 0.06;
     this.hand.flame.visible = this.flame > 0.05;
@@ -221,7 +248,8 @@ export class Engine {
     const prompt = this.target ? (this.target.kind === 'light' ? (on ? 'Apagar luzes da loja' : 'Acender luzes da loja') : on ? 'Desligar energia do andar' : 'Religar energia do andar') : null;
     const i = this.renderer.info.render, p = this.player;
     const stats = this.showStats ? `${this.fps} fps · ${i.calls} draws · ${(i.triangles / 1000).toFixed(0)}k tris\n${this.world.data.cells[Math.max(0, this.world.current)].name} · ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}\nL: todas as luzes` : null;
-    if (prompt !== this.hud.prompt || (stats !== this.hud.stats && (this.frames % 15 === 0 || !stats))) { this.hud = { ...this.hud, prompt, stats }; this.onHud(this.hud); }
+    const crouch = this.crouch, lighter = this.flameWant > 0;
+    if (prompt !== this.hud.prompt || crouch !== this.hud.crouch || lighter !== this.hud.lighter || (stats !== this.hud.stats && (this.frames % 15 === 0 || !stats))) { this.hud = { ...this.hud, prompt, stats, crouch, lighter }; this.onHud(this.hud); }
   }
 
   render() {
@@ -240,5 +268,5 @@ export class Engine {
     };
     this.raf = requestAnimationFrame(loop);
   }
-  dispose() { cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.sound.suspend(); this.post.dispose(); this.renderer.dispose(); }
+  dispose() { cancelAnimationFrame(this.raf); this.off.forEach((f) => f()); this.touch.dispose(); this.sound.suspend(); this.post.dispose(); this.renderer.dispose(); }
 }

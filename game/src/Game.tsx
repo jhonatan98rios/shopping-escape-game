@@ -7,17 +7,19 @@ import { loadQuality, saveQuality, type Quality } from './quality';
 const LEVELS: [Quality, string][] = [['low', 'Baixo'], ['medium', 'Médio'], ['high', 'Alto']];
 const STATES: [MallState, string][] = [['outbreak', 'Surto'], ['before', 'Antes do surto']];
 const CONTROLS: [string, string][] = [['W A S D', 'andar'], ['Shift', 'correr'], ['C', 'agachar'], ['F', 'isqueiro'], ['E', 'interagir'], ['Esc', 'pausar']];
+const TOUCH_CONTROLS: [string, string][] = [['Polegar esquerdo', 'andar'], ['Empurrar até o fim', 'correr'], ['Polegar direito', 'olhar']];
 
 export default function Game() {
   const canvas = useRef<HTMLCanvasElement>(null), engine = useRef<Engine | null>(null);
   const [progress, setProgress] = useState(0), [ready, setReady] = useState(false), [playing, setPlaying] = useState(false), [started, setStarted] = useState(false), [quality, setQuality] = useState<Quality>('high'), [state, setState] = useState<MallState>('outbreak');
-  const [error, setError] = useState<string | null>(null), [hud, setHud] = useState<Hud>({ prompt: null, area: null, stats: null });
+  const [error, setError] = useState<string | null>(null), [hud, setHud] = useState<Hud>({ prompt: null, area: null, stats: null, crouch: false, lighter: false });
+  const [touch, setTouch] = useState(false);
 
   useEffect(() => {
     let dead = false;
     (async () => {
       const st: MallState = new URLSearchParams(location.search).get('map') === 'before' ? 'before' : 'outbreak';
-      setState(st);
+      setState(st); setTouch(matchMedia('(pointer: coarse)').matches);
       const [{ World }, { Engine }] = await Promise.all([import('./world'), import('./engine')]);
       const world = await World.load('/map', st, (f) => !dead && setProgress(f));
       if (dead) return;
@@ -30,17 +32,36 @@ export default function Game() {
     return () => { dead = true; engine.current?.dispose(); engine.current = null; };
   }, []);
 
+  // the tap that starts the game says which controls to show, so laptops with a touch screen get either
+  const play = (e: React.MouseEvent) => {
+    if (!ready) return;
+    const byTouch = (e.nativeEvent as PointerEvent).pointerType === 'touch';
+    setTouch(byTouch); void engine.current?.play(byTouch);
+  };
+
   return (
-    <main>
+    <main className={touch ? 'touch' : ''}>
       <canvas ref={canvas} />
       <div className="vignette" />
       <div className="grain" />
       {playing && <div className="dot" />}
-      {playing && hud.prompt && <div className="prompt"><kbd>E</kbd>{hud.prompt}</div>}
+      {playing && touch && (
+        <>
+          <div className="stick"><i /></div>
+          <div className="pads">
+            <button type="button" aria-pressed={hud.lighter} onPointerDown={() => engine.current?.toggleLighter()}>Isqueiro</button>
+            <button type="button" aria-pressed={hud.crouch} onPointerDown={() => engine.current?.toggleCrouch()}>Agachar</button>
+          </div>
+          {hud.prompt && <button type="button" className="use" onPointerDown={() => engine.current?.interact()}>{hud.prompt}</button>}
+          {/* no click comes while another finger is down; preventDefault keeps this tap from also hitting the menu */}
+          <button type="button" className="pause" aria-label="Pausar" onClick={() => engine.current?.setPlaying(false)} onTouchEnd={(e) => { e.preventDefault(); engine.current?.setPlaying(false); }}><i /></button>
+        </>
+      )}
+      {playing && !touch && hud.prompt && <div className="prompt"><kbd>E</kbd>{hud.prompt}</div>}
       {playing && hud.area && <div className="area" key={hud.area.id}><b>{hud.area.title}</b><span>{hud.area.sub}</span></div>}
       {hud.stats && <pre className="stats">{hud.stats}</pre>}
       {!playing && (
-        <div className={`menu ${started ? 'paused' : ''}`} onClick={() => ready && engine.current?.play()}>
+        <div className={`menu ${started ? 'paused' : ''}`} onClick={play}>
           <h1>Aurora Shopping</h1>
           {error ? <p className="error">Não deu para carregar: {error}</p>
             : ready ? <button type="button">{started ? 'Continuar' : 'Entrar'}</button>
@@ -53,7 +74,7 @@ export default function Game() {
             <legend>Gráficos</legend>
             {LEVELS.map(([q, label]) => <label key={q}><input type="radio" name="quality" checked={quality === q} onChange={() => { setQuality(q); saveQuality(q); engine.current?.setQuality(q); }} /><span>{label}</span></label>)}
           </fieldset>
-          <dl>{CONTROLS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+          <dl>{(touch ? TOUCH_CONTROLS : CONTROLS).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </div>
       )}
     </main>
